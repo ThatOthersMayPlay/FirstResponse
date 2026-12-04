@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Notrufzentrale – Monitor-Mapping & Live</title>
+<style>
+  :root{
+    --bg:#0a0f1a; --panel:#121a2b; --panel2:#18223a;
+    --border:#2a3a5e; --accent:#3aa0ff; --accent2:#ff5a5a;
+    --ok:#4ade80; --warn:#fbbf24; --muted:#8aa0c8; --text:#e6edf7;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",system-ui,Arial,sans-serif;font-size:13px;overflow:hidden}
+  header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    padding:8px 14px;background:linear-gradient(90deg,#0d1628,#152040);
+    border-bottom:1px solid var(--border)}
+  header h1{margin:0;font-size:15px;letter-spacing:1px;color:var(--accent)}
+  header .meta{color:var(--muted);font-size:12px}
+  header .clock{font-variant-numeric:tabular-nums;font-size:16px;color:#fff}
+  .tabs{display:flex;gap:6px}
+  .tabs button{background:var(--panel2);color:var(--text);border:1px solid var(--border);
+    padding:4px 10px;border-radius:4px;cursor:pointer;font-size:12px}
+  .tabs button.active{background:var(--accent);color:#000;border-color:var(--accent)}
+  .quality-control{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:11px}
+  .quality-control select{background:var(--panel2);color:var(--text);border:1px solid var(--border);padding:4px 7px;border-radius:4px;font-size:12px}
+  .view{display:none;height:calc(100vh - 46px)}
+  .view.active{display:block}
+  /* monitor view */
+  .stage{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px;height:100%}
+  @media (max-width:1200px){.stage{grid-template-columns:repeat(3,1fr);overflow:auto}}
+  .monitor{background:var(--panel);border:1px solid var(--border);border-radius:6px;
+    display:flex;flex-direction:column;min-height:0;overflow:hidden;
+    box-shadow:0 0 0 1px rgba(58,160,255,.08),0 4px 18px rgba(0,0,0,.4)}
+  .monitor.projected{position:absolute;left:0;top:0;
+    transform-origin:0 0;overflow:hidden;border-radius:4px;
+    transform-style:preserve-3d;backface-visibility:hidden;will-change:transform}
+  .sourceBank{position:fixed;left:-10000px;top:0;width:480px;height:300px;overflow:hidden;pointer-events:none}
+  .sourceBank .monitor{width:480px;height:300px}
+  .monitor .titlebar{display:flex;align-items:center;justify-content:space-between;
+    padding:6px 10px;background:var(--panel2);border-bottom:1px solid var(--border);
+    font-size:12px;font-weight:700;letter-spacing:.6px;color:var(--accent);text-transform:uppercase}
+  .monitor .titlebar .status{font-size:10px;color:var(--muted);font-weight:400;text-transform:none}
+  .monitor .body{padding:8px;flex:1;min-height:0;overflow:auto}
+  .kv{display:grid;grid-template-columns:92px 1fr;gap:2px 6px;margin-bottom:6px}
+  .kv dt{color:var(--muted);font-size:11px}
+  .kv dd{margin:0;font-size:12px}
+  .badge{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700}
+  .badge.red{background:#3a1a1a;color:#ff8a8a;border:1px solid #6a2a2a}
+  .badge.amber{background:#3a2e10;color:#ffd07a;border:1px solid #6a5020}
+  .badge.green{background:#123a1e;color:#7affa0;border:1px solid #1e6a30}
+  .badge.blue{background:#10284a;color:#90c8ff;border:1px solid #1e4a8a}
+  .badge.gray{background:#222a3a;color:#b0b8cc;border:1px solid #3a4460}
+  .call-text{background:#0b1220;border:1px solid var(--border);border-radius:4px;
+    padding:6px;font-size:12px;line-height:1.45;min-height:60px;white-space:pre-wrap}
+  .mapwrap{height:170px;min-height:120px;border-radius:4px;overflow:hidden;background:#0b1220}
+  .list{list-style:none;margin:0;padding:0}
+  .list li{padding:4px 6px;border-bottom:1px solid #1e2a44;font-size:11px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .list li .time{color:var(--muted);font-variant-numeric:tabular-nums;min-width:46px}
+  .table{width:100%;border-collapse:collapse;font-size:11px}
+  .table th,.table td{padding:3px 4px;border-bottom:1px solid #1e2a44;text-align:left}
+  .table th{color:var(--muted);font-weight:600}
+  .log{font-family:ui-monospace,monospace;font-size:11px;line-height:1.4}
+  .log .entry{padding:2px 0;border-bottom:1px dotted #1e2a44}
+  .log .ts{color:var(--muted)}
+  .log .tag{font-weight:700}
+  .phase{margin-top:6px;font-size:11px;color:var(--muted)}
+  .progress{height:4px;background:#1e2a44;border-radius:2px;overflow:hidden;margin-top:4px}
+  .progress>div{height:100%;background:var(--accent);width:0%;transition:width .1s linear}
+  .blink{animation:blink 1s steps(2) infinite}
+  @keyframes blink{50%{opacity:.3}}
+  .pulse{animation:pulse 1.2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,90,90,.6)}50%{box-shadow:0 0 0 8px rgba(255,90,90,0)}}
+  /* mapping view */
+  .mapToolbar{display:flex;gap:6px;flex-wrap:wrap;padding:8px;align-items:center;border-bottom:1px solid var(--border)}
+  .mapToolbar button,.mapToolbar select{background:var(--panel2);color:var(--text);border:1px solid var(--border);padding:4px 8px;border-radius:4px;cursor:pointer;font-size:12px}
+  .mapToolbar input{font-size:12px}
+  .mapCanvas{height:calc(100% - 42px);overflow:auto;padding:8px}
+  .imgWrap{position:relative;display:inline-block;line-height:0}
+  .imgWrap img{max-width:100%;max-height:calc(100vh - 120px);display:block}
+  .imgWrap .polySvg{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  .handle{position:absolute;width:18px;height:18px;background:var(--accent2);border:2px solid #fff;
+    border-radius:50%;transform:translate(-50%,-50%);cursor:grab;z-index:5;touch-action:none}
+  .handle:active{cursor:grabbing}
+  /* live view */
+  .liveWrap{position:relative;width:100%;height:100%;overflow:hidden;background:#000}
+  #projectionCanvas,#projectionFallback{position:absolute;inset:0;display:block;width:100%;height:100%}
+  #projectionFallback{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Notrufzentrale – Monitor-Mapping & Live</h1>
+  <div class="meta">5 Monitore auf Hintergrundbild mappen, dann Live-Modus · <span id="renderMode">Bereit</span></div>
+  <div class="tabs">
+    <button data-view="monitor" class="active">Monitore</button>
+    <button data-view="mapping">Mapping</button>
+    <button data-view="live">Live</button>
+  </div>
+  <label class="quality-control">Live-Qualität
+    <select id="qualitySelect" aria-label="Live-Rendering-Qualität">
+      <option value="eco">Sparsam</option>
+      <option value="balanced" selected>Ausgewogen</option>
+      <option value="high">Detailreich</option>
+    </select>
+  </label>
+  <div class="clock" id="clock">--:--:--</div>
+</header>
+
+<div id="viewMonitor" class="view active">
+  <div class="stage" id="stage">
+    <section class="monitor" data-mi="0">
+      <div class="titlebar"><span>1 · Notrufannahme</span><span class="status" id="m1status">bereit</span></div>
+      <div class="body">
+        <div class="kv">
+          <dt>Anrufer</dt><dd id="caller">—</dd>
+          <dt>Telefon</dt><dd id="phone">—</dd>
+          <dt>Eingang</dt><dd id="incoming">—</dd>
+          <dt>Stichwort</dt><dd id="keyword">—</dd>
+          <dt>Priorität</dt><dd id="prio">—</dd>
+        </div>
+        <div class="call-text" id="calltext">Warte auf Notruf…</div>
+        <div class="phase" id="phase1"></div>
+        <div class="progress"><div id="prog1"></div></div>
+      </div>
+    </section>
+    <section class="monitor" data-mi="1">
+      <div class="titlebar"><span>2 · Einsatzliste</span><span class="status">Echtzeit</span></div>
+      <div class="body"><ul class="list" id="incidentList"></ul></div>
+    </section>
+    <section class="monitor" data-mi="2">
+      <div class="titlebar"><span>3 · Kartenansicht (GIS)</span><span class="status">OpenStreetMap</span></div>
+      <div class="body" style="padding:4px">
+        <div class="mapwrap"><canvas id="mapCanvas" width="440" height="190" style="width:100%;height:100%;display:block"></canvas></div>
+        <div class="phase" id="mapinfo" style="padding:4px 4px 0">Einsatzort: —</div>
+      </div>
+    </section>
+    <section class="monitor" data-mi="3">
+      <div class="titlebar"><span>4 · Fahrzeugstatus</span><span class="status">Flotte</span></div>
+      <div class="body">
+        <table class="table"><thead><tr><th>Fzg</th><th>Status</th><th>Pos.</th></tr></thead><tbody id="vehTable"></tbody></table>
+      </div>
+    </section>
+    <section class="monitor" data-mi="4">
+      <div class="titlebar"><span>5 · Meldungen / Funklog</span><span class="status">Live</span></div>
+      <div class="body"><div class="log" id="log"></div></div>
+    </section>
+  </div>
+</div>
+
+<div id="viewMapping" class="view">
+  <div class="mapToolbar">
+    <input type="file" id="bgFile" accept="image/*">
+    <select id="monitorSelect"></select>
+    <button id="resetMonitor">Monitor zurücksetzen</button>
+    <button id="resetAll">Alle zurücksetzen</button>
+    <button id="saveMap">Speichern</button>
+    <button id="exportMap">Export JSON</button>
+    <input type="file" id="importMap" accept="application/json">
+    <button id="toLive">Live-Modus</button>
+  </div>
+  <div class="mapCanvas">
+    <div class="imgWrap" id="imgWrap">
+      <img id="bgImg" src="" alt="Hintergrund">
+      <svg class="polySvg" id="polySvg" viewBox="0 0 1 1" preserveAspectRatio="none"></svg>
+      <div id="handlesLayer"></div>
+    </div>
+  </div>
+</div>
+
+<div id="viewLive" class="view">
+  <div class="liveWrap" id="liveWrap">
+    <canvas id="projectionCanvas"></canvas>
+    <canvas id="projectionFallback"></canvas>
+    <div class="sourceBank" id="sourceBank"></div>
+  </div>
+</div>
+
+<script>
+const VEHICLES = [
+  {id:"RTW 1", base:"Wache Nord"},
+  {id:"RTW 2", base:"Wache Süd"},
+  {id:"NEF 1", base:"Zentralklinik"},
+  {id:"LF 10", base:"FW Hauptwache"},
+  {id:"ELW 1", base:"FW Hauptwache"}
+];
+const SCENARIOS = [
+  {caller:"Herr M. Becker", phone:"0172 / 44… (mobil)", keyword:"VU – eingeklemmte Person", prio:"1 · Sofort", prioCls:"red",
+   addr:"Lindenstraße 14, Lüdenscheid", coord:"51.2195,7.6386",
+   text:'Anrufer: "Hier ist ein Unfall, ein Auto ist gegen einen Baum gefahren, jemand ist eingeklemmt!"\nLeitstelle: "Wo genau sind Sie?"\nAnrufer: "Lindenstraße, kurz vor der Kreuzung zur Hauptstraße, Lüdenscheid."\nLeitstelle: "Bleiben Sie am Telefon, Hilfe ist unterwegs."'},
+  {caller:"Frau K. Schulz", phone:"02351 / 12… (Festnetz)", keyword:"Küchenbrand – Rauchentwicklung", prio:"1 · Sofort", prioCls:"red",
+   addr:"Gartenstraße 7, Lüdenscheid", coord:"51.2230,7.6450",
+   text:'Anrufer: "Aus meiner Küche kommt starker Rauch!"\nLeitstelle: "Sind alle Personen draußen?"\nAnrufer: "Ja, aber der Rauch wird immer dicker."\nLeitstelle: "Verlassen Sie das Gebäude, Feuerwehr ist unterwegs."'},
+  {caller:"Herr P. Wagner", phone:"0151 / 99… (mobil)", keyword:"Sturz – ältere Person", prio:"2 · Dringend", prioCls:"amber",
+   addr:"Marktplatz, Lüdenscheid", coord:"51.2180,7.6410",
+   text:'Anrufer: "Eine ältere Dame ist gestürzt und liegt auf dem Boden."\nLeitstelle: "Atmet sie normal?"\nAnrufer: "Ja, aber sie klagt über starke Hüftschmerzen."\nLeitstelle: "Bleiben Sie bei ihr, Rettungswagen kommt."'},
+  {caller:"Frau L. Demir", phone:"0176 / 77… (mobil)", keyword:"VU – Fahrrad vs. PKW", prio:"2 · Dringend", prioCls:"amber",
+   addr:"Schillerstraße 22, Lüdenscheid", coord:"51.2150,7.6360",
+   text:'Anrufer: "Ein Fahrradfahrer wurde von einem Auto erfasst!"\nLeitstelle: "Ist er ansprechbar?"\nAnrufer: "Ja, aber er blutet am Kopf."\nLeitstelle: "Nicht bewegen, Rettung ist unterwegs."'},
+  {caller:"Hr. Diensthabende FW", phone:"02351 / 58… (Behörde)", keyword:"BMA – Brandmeldeanlage", prio:"2 · Dringend", prioCls:"amber",
+   addr:"Sauerfeldchen 25, Lüdenscheid", coord:"51.2185,7.6440",
+   text:'Melder: "Die Brandmeldeanlage im Einkaufszentrum hat ausgelöst, Sektor 3."\nLeitstelle: "Rauch oder Personen in Gefahr?"\nMelder: "Nach jetzigem Stand Fehlalarm, Kontrolle läuft."\nLeitstelle: "Wir schicken die Feuerwehr zur Erkundung."'},
+  {caller:"Frau S. Öztürk", phone:"0157 / 30… (mobil)", keyword:"RD – Bewusstlosigkeit", prio:"1 · Sofort", prioCls:"red",
+   addr:"Karlstraße 3, Lüdenscheid", coord:"51.2140,7.6330",
+   text:'Anruferin: "Mein Mann ist vom Stuhl gekippt, er reagiert nicht!"\nLeitstelle: "Atmet er normal?"\nAnruferin: "Ich glaube ja, aber er weckt nicht auf."\nLeitstelle: "Ich erkläre Ihnen die stabile Seitenlage, RTW kommt."'},
+  {caller:"Anrufer anonym", phone:"112 – Rückruf nicht möglich", keyword:"THL – Baum auf Straße", prio:"3 · Läuft", prioCls:"blue",
+   addr:"Nordstraße Höhe Haus 45, Lüdenscheid", coord:"51.2290,7.6300",
+   text:'Anrufer: "Ein großer Ast liegt quer auf der Fahrbahn, Autofahrer ausweichen nötig."\nLeitstelle: "Wie weit ist die Stelle vom Kreisverkehr entfernt?"\nAnrufer: "Etwa zweihundert Meter in Richtung Brügge."\nLeitstelle: "Danke, wir kümmern uns darum."'},
+  {caller:"Herr T. Ferreira", phone:"0160 / 81… (mobil)", keyword:"VU – Motorrad umgekippt", prio:"1 · Sofort", prioCls:"red",
+   addr:"Freisenbergstraße 12, Lüdenscheid", coord:"51.2110,7.6470",
+   text:'Anrufer: "Ein Motorradfahrer ist in der Kurve gestürzt, er liegt am Hang!"\nLeitstelle: "Trägt er einen Helm, ist er bei Bewusstsein?"\nAnrufer: "Helm ja, redet, klagt über das Bein."\nLeitstelle: "Rettungswagen und Notarzt sind schon alarmiert."'}
+];
+const DUMMY_INCIDENTS = [
+  {id:"E0001", kw:"VU – eingeklemmte Person", addr:"Lindenstraße 14, Lüdenscheid", badge:"ERLEDIGT", cls:"green", time:"08:12:04"},
+  {id:"E0002", kw:"Küchenbrand – Rauchentwicklung", addr:"Gartenstraße 7, Lüdenscheid", badge:"ERLEDIGT", cls:"green", time:"09:45:22"},
+  {id:"E0003", kw:"Sturz – ältere Person", addr:"Marktplatz, Lüdenscheid", badge:"VOR ORT", cls:"blue", time:"10:03:11"}
+];
+
+let virtualNow=null;
+function now(){const d=virtualNow?new Date(virtualNow):new Date();return d.toTimeString().slice(0,8)}
+function clock(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('de-DE')}
+setInterval(clock,1000);clock();
+
+function log(tag,msg,cls){
+  const el=document.getElementById('log');
+  const div=document.createElement('div');div.className='entry';
+  div.innerHTML=`<span class="ts">${now()}</span> <span class="tag ${cls||''}">${tag}</span> ${msg}`;
+  el.prepend(div);
+  while(el.children.length>40) el.removeChild(el.lastChild);
+}
+function setVehicles(statusMap){
+  const tb=document.getElementById('vehTable');tb.innerHTML='';
+  VEHICLES.forEach(v=>{
+    const st=statusMap[v.id]||{label:'frei',cls:'green',pos:v.base};
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><b>${v.id}</b></td><td><span class="badge ${st.cls}">${st.label}</span></td><td>${st.pos}</td>`;
+    tb.appendChild(tr);
+  });
+}
+const initVeh={};
+VEHICLES.forEach(v=>initVeh[v.id]={label:'frei',cls:'green',pos:v.base});
+setVehicles(initVeh);
+function addIncidentRow(id,kw,addr,badge,cls,time){
+  const li=document.createElement('li');
+  li.innerHTML=`<span class="time">${time}</span><span class="badge ${cls}">${badge}</span><b>${id}</b> ${kw} · ${addr}`;
+  document.getElementById('incidentList').prepend(li);
+}
+DUMMY_INCIDENTS.forEach(d=>addIncidentRow(d.id,d.kw,d.addr,d.badge,d.cls,d.time));
+
+/* ===== Karten-Kacheln (OpenStreetMap, ohne API-Key) ===== */
+let currentMapIdx=0;
+const SCENARIO_MAPS=Array(SCENARIOS.length).fill(null);
+function slippyTile(lat,lon,z){const n=2**z,x=(lon+180)/360*n,rad=lat*Math.PI/180,y=(1-Math.log(Math.tan(rad)+1/Math.cos(rad))/Math.PI)/2*n;return{x,y}}
+function drawMapMarker(ctx,W,H){
+  ctx.strokeStyle='rgba(255,90,90,.4)';ctx.lineWidth=4;ctx.beginPath();ctx.arc(W/2,H/2,20,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#ff5a5a';ctx.beginPath();ctx.arc(W/2,H/2,9,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+  ctx.font='12px Segoe UI,Arial';ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.strokeText('Einsatzort',W/2+16,H/2+4);ctx.fillStyle='#222';ctx.fillText('Einsatzort',W/2+16,H/2+4);
+}
+function drawMapSchematic(ctx,W,H){
+  ctx.save();ctx.scale(W/480,H/190);
+  ctx.fillStyle='#111c2c';ctx.fillRect(0,0,480,190);
+  ctx.strokeStyle='#344762';ctx.lineWidth=15;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-20,142);ctx.lineTo(130,86);ctx.lineTo(250,104);ctx.lineTo(500,28);ctx.moveTo(45,-10);ctx.lineTo(115,200);ctx.moveTo(275,-10);ctx.lineTo(235,200);ctx.moveTo(410,-10);ctx.lineTo(370,200);ctx.stroke();
+  ctx.strokeStyle='#536b8a';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='#ff5a5a';ctx.beginPath();ctx.arc(258,101,11,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.stroke();
+  ctx.font='13px Segoe UI,Arial';ctx.fillStyle='#fff';ctx.fillText('Einsatzort',276,91);
+  ctx.restore();
+}
+function drawVisibleMap(idx){
+  const cv=document.getElementById('mapCanvas');if(!cv)return;
+  const ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);
+  if(SCENARIO_MAPS[idx])ctx.drawImage(SCENARIO_MAPS[idx],0,0);
+  else drawMapSchematic(ctx,cv.width,cv.height);
+}
+function buildScenarioMap(idx){
+  return new Promise(resolve=>{
+    const [lat,lon]=SCENARIOS[idx].coord.split(',').map(parseFloat);
+    const z=15,TS=256,W=440,H=190;
+    const c=document.createElement('canvas');c.width=W;c.height=H;
+    const ctx=c.getContext('2d');
+    const ctr=slippyTile(lat,lon,z);
+    const cols=Math.ceil(W/TS)+1,rows=Math.ceil(H/TS)+1;
+    const tx0=Math.round(ctr.x-cols/2),ty0=Math.round(ctr.y-rows/2);
+    const imgs=[];let total=cols*rows,done=0,bad=0;
+    const finish=()=>{
+      if(done<total)return;
+      if(bad>total/2){resolve(null);return}
+      ctx.fillStyle='#f2efe9';ctx.fillRect(0,0,W,H);
+      for(let r=0;r<rows;r++)for(let cc=0;cc<cols;cc++){
+        const t=imgs[r*cols+cc];if(!t)continue;
+        ctx.drawImage(t,(tx0+cc-ctr.x)*TS+W/2,(ty0+r-ctr.y)*TS+H/2,TS,TS);
+      }
+      drawMapMarker(ctx,W,H);
+      resolve(c);
+    };
+    for(let r=0;r<rows;r++)for(let cc=0;cc<cols;cc++){
+      const img=new Image();
+      const k=r*cols+cc;
+      img.onload=()=>{imgs[k]=img;done++;finish()};
+      img.onerror=()=>{bad++;done++;finish()};
+      img.crossOrigin='anonymous';
+      img.src='https://tile.openstreetmap.org/'+z+'/'+(tx0+cc)+'/'+(ty0+r)+'.png';
+    }
+  });
+}
+function buildAllMaps(){
+  Promise.all(SCENARIOS.map((_,i)=>buildScenarioMap(i))).then(ms=>{
+    ms.forEach((m,i)=>{SCENARIO_MAPS[i]=m});
+    drawVisibleMap(currentMapIdx);
+gpuInit();
+prerenderTimeline();
+buildAllMaps();
+drawVisibleMap(0);
+  });
+}
+
+const phases = [
+  {dur:4000, name:'Bereit'},
+  {dur:6000, name:'Notruf eingehend'},
+  {dur:5000, name:'Adresse erfasst'},
+  {dur:4000, name:'Disponiert'},
+  {dur:8000, name:'Alarmiert / auf Anfahrt'},
+  {dur:7000, name:'Vor Ort'},
+  {dur:4000, name:'Abschluss'}
+];
+let phaseIdx=0, phaseStart=0, incidentNo=3, curDur=phases.map(p=>p.dur);
+function seedRng(seed){let t=seed>>>0;return function(){t=(t+0x6D2B79F5)|0;let r=Math.imul(t^(t>>>15),1|t);r=(r+Math.imul(r^(r>>>7),61|r))^0;return((r^(r>>>14))>>>0)/4294967296}}
+
+function resetIncident(){
+  document.getElementById('caller').textContent='—';
+  document.getElementById('phone').textContent='—';
+  document.getElementById('incoming').textContent='—';
+  document.getElementById('keyword').textContent='—';
+  document.getElementById('prio').textContent='—';
+  document.getElementById('calltext').textContent='Warte auf Notruf…';
+  document.getElementById('m1status').textContent='bereit';
+  document.getElementById('m1status').className='status';
+  setVehicles(initVeh);
+  document.getElementById('mapinfo').textContent='Einsatzort: —';
+  document.getElementById('prog1').style.width='0%';
+  document.getElementById('phase1').textContent='';
+  curDur=phases.map(p=>p.dur);
+}
+function startIncident(){
+  incidentNo++;
+  const sc=SCENARIOS[(incidentNo-4+SCENARIOS.length)%SCENARIOS.length];
+  const id='E'+String(incidentNo).padStart(4,'0');
+  const r=seedRng(incidentNo*7919);
+  curDur=phases.map((p,i)=>i===0?2000+Math.round(r()*5000):Math.round(p.dur*(0.8+r()*0.5)));
+  document.getElementById('caller').textContent=sc.caller;
+  document.getElementById('phone').textContent=sc.phone;
+  document.getElementById('incoming').textContent=now();
+  document.getElementById('keyword').textContent=sc.keyword;
+  document.getElementById('prio').innerHTML=`<span class="badge ${sc.prioCls} blink">${sc.prio}</span>`;
+  document.getElementById('calltext').textContent=sc.text;
+  document.getElementById('m1status').textContent='im Gespräch';
+  document.getElementById('m1status').className='status pulse';
+  log('NOTRUF',`eingehend · ${id} · ${sc.addr}`,'red');
+  addIncidentRow(id,sc.keyword,sc.addr,'NEU','red',now());
+  const ul=document.getElementById('incidentList');
+  while(ul.children.length>8)ul.removeChild(ul.lastChild);
+  currentMapIdx=SCENARIOS.indexOf(sc);drawVisibleMap(currentMapIdx);
+  document.getElementById('mapinfo').textContent='Einsatzort: '+sc.addr+' ('+sc.coord+')';
+}
+function phaseActions(idx){
+  const id='E'+String(incidentNo).padStart(4,'0');
+  if(idx===1){ startIncident(); }
+  else if(idx===2){ log('GIS','Adresse verifiziert','blue'); const ul=document.getElementById('incidentList'); if(ul.firstChild) ul.firstChild.innerHTML=ul.firstChild.innerHTML.replace('NEU','GEO'); }
+  else if(idx===3){ log('DISPO','Alarmvorschlag: RTW1, NEF1, LF10, ELW1','amber'); const ul=document.getElementById('incidentList'); if(ul.firstChild) ul.firstChild.innerHTML=ul.firstChild.innerHTML.replace('GEO','DISP'); }
+  else if(idx===4){ setVehicles({"RTW 1":{label:'alarmiert',cls:'amber',pos:'anfahrt'},"RTW 2":{label:'frei',cls:'green',pos:'Wache Süd'},"NEF 1":{label:'alarmiert',cls:'amber',pos:'anfahrt'},"LF 10":{label:'alarmiert',cls:'amber',pos:'anfahrt'},"ELW 1":{label:'alarmiert',cls:'amber',pos:'anfahrt'}}); log('ALARM','Ressourcen alarmiert','red'); const ul=document.getElementById('incidentList'); if(ul.firstChild) ul.firstChild.innerHTML=ul.firstChild.innerHTML.replace('DISP','ALARM'); }
+  else if(idx===5){ setVehicles({"RTW 1":{label:'vor Ort',cls:'blue',pos:'Einsatzort'},"RTW 2":{label:'frei',cls:'green',pos:'Wache Süd'},"NEF 1":{label:'vor Ort',cls:'blue',pos:'Einsatzort'},"LF 10":{label:'vor Ort',cls:'blue',pos:'Einsatzort'},"ELW 1":{label:'vor Ort',cls:'blue',pos:'Einsatzort'}}); log('STATUS','Einsatzkräfte vor Ort','blue'); const ul=document.getElementById('incidentList'); if(ul.firstChild) ul.firstChild.innerHTML=ul.firstChild.innerHTML.replace('ALARM','VOR ORT'); }
+  else if(idx===6){ setVehicles(initVeh); log('ABSCHLUSS',`${id} abgeschlossen · Ressourcen frei`,'green'); const ul=document.getElementById('incidentList'); if(ul.firstChild) ul.firstChild.innerHTML=ul.firstChild.innerHTML.replace('VOR ORT','ERLEDIGT'); document.getElementById('m1status').textContent='bereit'; document.getElementById('m1status').className='status'; }
+}
+function tick(nowT=Date.now()){
+  const p=phases[phaseIdx], dur=curDur[phaseIdx]||p.dur;
+  if(!phaseStart) phaseStart=nowT;
+  const elapsed=nowT-phaseStart;
+  const pct=Math.min(100,(elapsed/dur)*100);
+  document.getElementById('prog1').style.width=pct+'%';
+  document.getElementById('phase1').textContent='Phase: '+p.name;
+  if(elapsed>=dur){
+    phaseIdx++;
+    if(phaseIdx>=phases.length){ phaseIdx=0; resetIncident(); phaseStart=0; return; }
+    phaseStart=nowT;
+    phaseActions(phaseIdx);
+  }
+}
+phaseStart=Date.now();
+setInterval(()=>tick(Date.now()),50);
+
+/* ===== Mapping ===== */
+const MONITOR_COUNT=5;
+function defaultRect(i){
+  const cols=3, r=Math.floor(i/cols), c=i%cols;
+  const w=0.26,h=0.22,x=0.05+c*0.32,y=0.08+r*0.42;
+  return [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+}
+let mapping = null;
+try{ mapping = JSON.parse(localStorage.getItem('monitorMapping')); }catch(e){}
+if(!mapping || !mapping.monitors) mapping = {image:null, monitors:Array.from({length:MONITOR_COUNT},(_,i)=>defaultRect(i))};
+
+const monitorSelect=document.getElementById('monitorSelect');
+for(let i=0;i<MONITOR_COUNT;i++){
+  const o=document.createElement('option'); o.value=i; o.textContent='Monitor '+(i+1); monitorSelect.appendChild(o);
+}
+
+const bgImg=document.getElementById('bgImg');
+const imgWrap=document.getElementById('imgWrap');
+const handlesLayer=document.getElementById('handlesLayer');
+const polySvg=document.getElementById('polySvg');
+const projectionCanvas=document.getElementById('projectionCanvas');
+const projectionBackground=new Image();
+projectionBackground.onload=()=>{updateBackgroundTexture();drawProjection()};
+
+function saveMapping(){ try{ localStorage.setItem('monitorMapping', JSON.stringify(mapping)); }catch(e){ console.warn(e); } }
+function loadMappingImage(){
+  if(mapping.image){
+    bgImg.src=mapping.image;
+    projectionBackground.src=mapping.image;
+  } else {
+    bgImg.removeAttribute('src');
+    projectionBackground.removeAttribute('src');
+  }
+}
+
+document.getElementById('bgFile').addEventListener('change', e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ mapping.image=r.result; saveMapping(); loadMappingImage(); };
+  r.readAsDataURL(f);
+});
+loadMappingImage();
+
+function drawPolygons(){
+  polySvg.innerHTML='';
+  mapping.monitors.forEach((pts,i)=>{
+    const poly=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+    poly.setAttribute('points', pts.map(p=>p[0]+','+p[1]).join(' '));
+    const sel=parseInt(monitorSelect.value);
+    poly.setAttribute('fill', i===sel?'rgba(255,90,90,0.15)':'rgba(58,160,255,0.08)');
+    poly.setAttribute('stroke', i===sel?'#ff5a5a':'#3aa0ff');
+    poly.setAttribute('stroke-width', i===sel?'0.004':'0.002');
+    polySvg.appendChild(poly);
+  });
+}
+
+function renderHandles(){
+  handlesLayer.innerHTML='';
+  const sel=parseInt(monitorSelect.value);
+  const pts=mapping.monitors[sel];
+  pts.forEach((p,idx)=>{
+    const h=document.createElement('div');
+    h.className='handle';
+    h.style.left=(p[0]*100)+'%';
+    h.style.top=(p[1]*100)+'%';
+    handlesLayer.appendChild(h);
+    const startDrag=(e)=>{
+      e.preventDefault();
+      const move=e2=>{
+        const pt=e2.touches?e2.touches[0]:e2;
+        const rect=imgWrap.getBoundingClientRect();
+        let x=(pt.clientX-rect.left)/rect.width;
+        let y=(pt.clientY-rect.top)/rect.height;
+        x=Math.max(0,Math.min(1,x)); y=Math.max(0,Math.min(1,y));
+        mapping.monitors[sel][idx]=[x,y];
+        h.style.left=(x*100)+'%';
+        h.style.top=(y*100)+'%';
+        drawPolygons();
+      };
+      const up=()=>{ document.removeEventListener('mousemove',move); document.removeEventListener('mouseup',up); document.removeEventListener('touchmove',move); document.removeEventListener('touchend',up); saveMapping(); };
+      document.addEventListener('mousemove',move);
+      document.addEventListener('mouseup',up);
+      document.addEventListener('touchmove',move,{passive:false});
+      document.addEventListener('touchend',up);
+    };
+    h.addEventListener('mousedown', startDrag);
+    h.addEventListener('touchstart', startDrag, {passive:false});
+  });
+  drawPolygons();
+}
+monitorSelect.addEventListener('change', renderHandles);
+renderHandles();
+
+document.getElementById('resetMonitor').addEventListener('click',()=>{
+  const sel=parseInt(monitorSelect.value);
+  mapping.monitors[sel]=defaultRect(sel);
+  saveMapping(); renderHandles();
+});
+document.getElementById('resetAll').addEventListener('click',()=>{
+  mapping.monitors=Array.from({length:MONITOR_COUNT},(_,i)=>defaultRect(i));
+  saveMapping(); renderHandles();
+});
+document.getElementById('saveMap').addEventListener('click',()=>{ saveMapping(); alert('Gespeichert (localStorage)'); });
+document.getElementById('exportMap').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(mapping,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='monitor-mapping.json'; a.click();
+});
+document.getElementById('importMap').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ mapping=JSON.parse(r.result); saveMapping(); loadMappingImage(); renderHandles(); }catch(err){ alert('Ungültiges JSON'); } };
+  r.readAsText(f);
+});
+
+/* ===== Raster-Texturen und bilineare Quad-Projektion ===== */
+const monitorSections=Array.from(document.querySelectorAll('#stage .monitor'));
+const sourceBank=document.getElementById('sourceBank');
+const monitorTextures=Array(MONITOR_COUNT).fill(null);
+let monitorsMoved=false, liveActive=false, captureBusy=false, captureTimer=null;
+const QUALITY={
+  eco:{width:240,height:150,mesh:4,interval:2200,dpr:1},
+  balanced:{width:360,height:225,mesh:6,interval:1400,dpr:1.2},
+  high:{width:480,height:300,mesh:8,interval:1000,dpr:1.5}
+};
+let qualityName=localStorage.getItem('monitorRenderQuality')||'balanced';
+if(!QUALITY[qualityName])qualityName='balanced';
+let SOURCE_W=QUALITY[qualityName].width, SOURCE_H=QUALITY[qualityName].height;
+let MESH_STEPS=QUALITY[qualityName].mesh;
+document.getElementById('qualitySelect').value=qualityName;
+
+function showView(name){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view'+name.charAt(0).toUpperCase()+name.slice(1)).classList.add('active');
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+  if(name==='live') enterLive(); else exitLive();
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+
+function enterLive(){
+  liveActive=true;
+  if(!monitorsMoved){
+    monitorSections.forEach(m=>{
+      m.classList.remove('projected');
+      m.style.cssText=`width:${SOURCE_W}px;height:${SOURCE_H}px;position:relative;transform:none;`;
+      sourceBank.appendChild(m);
+    });
+    monitorsMoved=true;
+  }
+  drawProjection();
+  captureAllMonitors();
+  clearInterval(captureTimer);
+  captureTimer=setInterval(captureAllMonitors,900);
+}
+function exitLive(){
+  liveActive=false;
+  clearInterval(captureTimer); captureTimer=null;
+  if(monitorsMoved){
+    const stage=document.getElementById('stage');
+    monitorSections.forEach(m=>{m.style.cssText='';stage.appendChild(m);});
+    monitorsMoved=false;
+  }
+}
+
+function captureMonitor(monitor,index){
+  const clone=monitor.cloneNode(true);
+  clone.classList.remove('projected');
+  clone.style.cssText=`display:flex;flex-direction:column;position:relative;width:${SOURCE_W}px;height:${SOURCE_H}px;min-height:0;overflow:hidden;transform:none;background:#121a2b;color:#e6edf7;border:1px solid #2a3a5e;border-radius:4px;box-shadow:none;`;
+  const mapWrap=clone.querySelector('.mapwrap');
+  if(mapWrap){
+    mapWrap.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 190" width="100%" height="100%"><rect width="480" height="190" fill="#111c2c"/><path d="M-20 142 L130 86 L250 104 L500 28 M45 -10 L115 200 M275 -10 L235 200 M410 -10 L370 200" fill="none" stroke="#344762" stroke-width="15"/><path d="M-20 142 L130 86 L250 104 L500 28 M45 -10 L115 200 M275 -10 L235 200 M410 -10 L370 200" fill="none" stroke="#536b8a" stroke-width="2"/><circle cx="258" cy="101" r="11" fill="#ff5a5a" stroke="#fff" stroke-width="3"/><circle cx="258" cy="101" r="22" fill="none" stroke="#ff5a5a" stroke-opacity=".45" stroke-width="2"/><text x="272" y="95" fill="#fff" font-size="13">Einsatzort</text></svg>';
+    mapWrap.style.cssText=`height:${Math.round(SOURCE_H*.62)}px;min-height:0;width:100%;overflow:hidden;background:#111c2c;`;
+  }
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('xmlns','http://www.w3.org/2000/svg');
+  svg.setAttribute('width',SOURCE_W); svg.setAttribute('height',SOURCE_H);
+  const style=document.createElementNS('http://www.w3.org/2000/svg','style');
+  style.textContent=document.querySelector('style').textContent+
+    `\n.monitor{width:${SOURCE_W}px!important;height:${SOURCE_H}px!important;min-height:0!important;position:relative!important;transform:none!important;overflow:hidden!important}`+
+    '\n.monitor .body{overflow:hidden!important;min-height:0!important}';
+  svg.appendChild(style);
+  const foreign=document.createElementNS('http://www.w3.org/2000/svg','foreignObject');
+  foreign.setAttribute('x','0'); foreign.setAttribute('y','0');
+  foreign.setAttribute('width',SOURCE_W); foreign.setAttribute('height',SOURCE_H);
+  const wrapper=document.createElementNS('http://www.w3.org/1999/xhtml','div');
+  wrapper.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
+  wrapper.setAttribute('style',`width:${SOURCE_W}px;height:${SOURCE_H}px;overflow:hidden;font-family:Segoe UI,system-ui,Arial,sans-serif;font-size:13px;color:#e6edf7;background:#121a2b;`);
+  wrapper.appendChild(clone); foreign.appendChild(wrapper); svg.appendChild(foreign);
+  const markup=new XMLSerializer().serializeToString(svg);
+  const url=URL.createObjectURL(new Blob([markup],{type:'image/svg+xml;charset=utf-8'}));
+  return new Promise((resolve,reject)=>{
+    const image=new Image();
+    image.onload=()=>{URL.revokeObjectURL(url);resolve(image)};
+    image.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('Textur konnte nicht gerendert werden'))};
+    image.src=url;
+  });
+}
+
+async function captureAllMonitors(){
+  if(!liveActive||captureBusy)return;
+  captureBusy=true;
+  try{
+    const images=await Promise.all(monitorSections.map((m,i)=>captureMonitor(m,i).catch(err=>{console.warn(err);return null})));
+    images.forEach((img,i)=>{if(img)monitorTextures[i]=img});
+    drawProjection();
+  }finally{captureBusy=false}
+}
+
+function fittedBackgroundRect(canvasWidth,canvasHeight){
+  if(!projectionBackground.complete||!projectionBackground.naturalWidth)return {x:0,y:0,w:canvasWidth,h:canvasHeight};
+  const scale=Math.min(canvasWidth/projectionBackground.naturalWidth,canvasHeight/projectionBackground.naturalHeight);
+  const w=projectionBackground.naturalWidth*scale, h=projectionBackground.naturalHeight*scale;
+  return {x:(canvasWidth-w)/2,y:(canvasHeight-h)/2,w,h};
+}
+function bilinearPoint(q,u,v){
+  const [a,b,c,d]=q;
+  return [
+    (1-u)*(1-v)*a[0]+u*(1-v)*b[0]+u*v*c[0]+(1-u)*v*d[0],
+    (1-u)*(1-v)*a[1]+u*(1-v)*b[1]+u*v*c[1]+(1-u)*v*d[1]
+  ];
+}
+function drawTriangle(ctx,image,s0,s1,s2,d0,d1,d2,dpr){
+  const sx1=s1[0]-s0[0], sy1=s1[1]-s0[1], sx2=s2[0]-s0[0], sy2=s2[1]-s0[1];
+  const det=sx1*sy2-sx2*sy1; if(Math.abs(det)<1e-8)return;
+  const dx1=d1[0]-d0[0],dy1=d1[1]-d0[1],dx2=d2[0]-d0[0],dy2=d2[1]-d0[1];
+  const a=(dx1*sy2-dx2*sy1)/det, c=(-dx1*sx2+dx2*sx1)/det;
+  const b=(dy1*sy2-dy2*sy1)/det, d=(-dy1*sx2+dy2*sx1)/det;
+  const e=d0[0]-a*s0[0]-c*s0[1], f=d0[1]-b*s0[0]-d*s0[1];
+  // Slightly expand the clipping triangle to cover antialiasing gaps between mesh cells.
+  const cx=(d0[0]+d1[0]+d2[0])/3, cy=(d0[1]+d1[1]+d2[1])/3;
+  const expand=p=>{const dx=p[0]-cx,dy=p[1]-cy,len=Math.hypot(dx,dy)||1;return [p[0]+dx/len*.7,p[1]+dy/len*.7]};
+  const c0=expand(d0),c1=expand(d1),c2=expand(d2);
+  ctx.save();
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.beginPath();ctx.moveTo(c0[0],c0[1]);ctx.lineTo(c1[0],c1[1]);ctx.lineTo(c2[0],c2[1]);ctx.closePath();ctx.clip();
+  ctx.setTransform(dpr*a,dpr*b,dpr*c,dpr*d,dpr*e,dpr*f);
+  ctx.drawImage(image,0,0,SOURCE_W,SOURCE_H);
+  ctx.restore();
+}
+function drawWarpedMonitor(ctx,image,points,rect,dpr){
+  const q=points.map(p=>[rect.x+p[0]*rect.w,rect.y+p[1]*rect.h]);
+  const n=MESH_STEPS;
+  for(let row=0;row<n;row++)for(let col=0;col<n;col++){
+    const u0=col/n,u1=(col+1)/n,v0=row/n,v1=(row+1)/n;
+    const s00=[u0*SOURCE_W,v0*SOURCE_H],s10=[u1*SOURCE_W,v0*SOURCE_H];
+    const s11=[u1*SOURCE_W,v1*SOURCE_H],s01=[u0*SOURCE_W,v1*SOURCE_H];
+    const d00=bilinearPoint(q,u0,v0),d10=bilinearPoint(q,u1,v0);
+    const d11=bilinearPoint(q,u1,v1),d01=bilinearPoint(q,u0,v1);
+    drawTriangle(ctx,image,s00,s10,s11,d00,d10,d11,dpr);
+    drawTriangle(ctx,image,s00,s11,s01,d00,d11,d01,dpr);
+  }
+}
+function drawProjection(){
+  if(!projectionCanvas||!projectionCtx)return;
+  const rect=projectionCanvas.getBoundingClientRect(); if(!rect.width||!rect.height)return;
+  const dpr=Math.min(window.devicePixelRatio||1,QUALITY[qualityName].dpr);
+  const width=Math.round(rect.width*dpr),height=Math.round(rect.height*dpr);
+  if(projectionCanvas.width!==width||projectionCanvas.height!==height){projectionCanvas.width=width;projectionCanvas.height=height}
+  projectionCtx.setTransform(dpr,0,0,dpr,0,0);
+  projectionCtx.fillStyle='#05080e';projectionCtx.fillRect(0,0,rect.width,rect.height);
+  const bg=fittedBackgroundRect(rect.width,rect.height);
+  if(projectionBackground.complete&&projectionBackground.naturalWidth){
+    projectionCtx.drawImage(projectionBackground,bg.x,bg.y,bg.w,bg.h);
+  }else{
+    projectionCtx.fillStyle='#121a2b';projectionCtx.font='16px system-ui';
+    projectionCtx.fillText('Im Mapping-Tab zuerst ein Hintergrundbild laden',24,36);
+  }
+  monitorTextures.forEach((texture,i)=>{if(texture)drawWarpedMonitor(projectionCtx,texture,mapping.monitors[i],bg,dpr)});
+}
+
+function applyQuality(name,recapture=true){
+  if(!QUALITY[name])return;
+  qualityName=name;
+  localStorage.setItem('monitorRenderQuality',name);
+  document.getElementById('qualitySelect').value=name;
+  SOURCE_W=QUALITY[name].width; SOURCE_H=QUALITY[name].height; MESH_STEPS=QUALITY[name].mesh;
+  if(monitorsMoved)monitorSections.forEach(m=>{m.style.width=SOURCE_W+'px';m.style.height=SOURCE_H+'px'});
+  monitorTextures.fill(null);
+  if(liveActive){
+    clearInterval(captureTimer);
+    captureTimer=setInterval(captureAllMonitors,QUALITY[name].interval);
+    drawProjection();
+    if(recapture)captureAllMonitors();
+  }
+}
+function enterLive(){
+  liveActive=true;
+  if(!monitorsMoved){
+    monitorSections.forEach(m=>{
+      m.classList.remove('projected');
+      m.style.cssText=`width:${SOURCE_W}px;height:${SOURCE_H}px;position:relative;transform:none;`;
+      sourceBank.appendChild(m);
+    });
+    monitorsMoved=true;
+  }
+  applyQuality(qualityName,false);
+  drawProjection();captureAllMonitors();
+  clearInterval(captureTimer);captureTimer=setInterval(captureAllMonitors,QUALITY[qualityName].interval);
+}
+function exitLive(){
+  liveActive=false;clearInterval(captureTimer);captureTimer=null;
+  if(monitorsMoved){
+    const stage=document.getElementById('stage');
+    monitorSections.forEach(m=>{m.style.cssText='';stage.appendChild(m)});
+    monitorsMoved=false;
+  }
+}
+window.addEventListener('resize',()=>{if(liveActive)drawProjection()});
+document.getElementById('toLive').addEventListener('click',()=>showView('live'));
+
+/* GPU renderer: draw lightweight 2D monitor canvases and map them as WebGL textures. */
+const GPU_QUALITY={
+  eco:{width:480,height:300,mesh:4,uiMs:33,dpr:1},
+  balanced:{width:480,height:300,mesh:6,uiMs:33,dpr:1.25},
+  high:{width:480,height:300,mesh:8,uiMs:40,dpr:1.5}
+};
+SOURCE_W=GPU_QUALITY[qualityName].width;SOURCE_H=GPU_QUALITY[qualityName].height;MESH_STEPS=GPU_QUALITY[qualityName].mesh;
+document.getElementById('qualitySelect').value=qualityName;
+let gpuProgram=null,gpuPosition=-1,gpuUV=-1,gpuSampler=null,gpuTint=null,gpuBgTexture=null;
+let gpuMonitorTextures=[],gpuMonitorMeshes=[],gpuBgMesh=null;
+let gpuWhiteTex=null,gpuRingTex=null,gpuBadgeTex={};
+let gpuBgCanvas=document.createElement('canvas'),gpuBgCtx=gpuBgCanvas.getContext('2d');
+let gpuLastUi=0,gpuRaf=0,gpuReady=false;
+let gpuFallbackCtx=null,gpuFallbackFrame=-1;
+const gpuCanvas=projectionCanvas;
+const gpuFallbackCanvas=document.getElementById('projectionFallback');
+
+function gpuShader(type,source){
+  const sh=gpuContext.createShader(type);gpuContext.shaderSource(sh,source);gpuContext.compileShader(sh);
+  if(!gpuContext.getShaderParameter(sh,gpuContext.COMPILE_STATUS)){console.warn(gpuContext.getShaderInfoLog(sh));return null}return sh;
+}
+let gpuContext=null;
+function gpuTexture(){
+  const t=gpuContext.createTexture();gpuContext.bindTexture(gpuContext.TEXTURE_2D,t);
+  gpuContext.texParameteri(gpuContext.TEXTURE_2D,gpuContext.TEXTURE_MIN_FILTER,gpuContext.LINEAR);
+  gpuContext.texParameteri(gpuContext.TEXTURE_2D,gpuContext.TEXTURE_MAG_FILTER,gpuContext.LINEAR);
+  gpuContext.texParameteri(gpuContext.TEXTURE_2D,gpuContext.TEXTURE_WRAP_S,gpuContext.CLAMP_TO_EDGE);
+  gpuContext.texParameteri(gpuContext.TEXTURE_2D,gpuContext.TEXTURE_WRAP_T,gpuContext.CLAMP_TO_EDGE);
+  return t;
+}
+function gpuInit(){
+  if(gpuReady)return true;
+  gpuContext=gpuCanvas.getContext('webgl',{alpha:false,antialias:false,powerPreference:'high-performance'});
+  if(!gpuContext)return false;
+  const vs=gpuShader(gpuContext.VERTEX_SHADER,'attribute vec2 a_position;attribute vec2 a_uv;varying vec2 v_uv;void main(){gl_Position=vec4(a_position,0.0,1.0);v_uv=a_uv;}');
+  const fs=gpuShader(gpuContext.FRAGMENT_SHADER,'precision mediump float;uniform sampler2D u_texture;uniform vec4 u_tint;varying vec2 v_uv;void main(){gl_FragColor=texture2D(u_texture,v_uv)*u_tint;}');
+  if(!vs||!fs)return false;
+  gpuProgram=gpuContext.createProgram();gpuContext.attachShader(gpuProgram,vs);gpuContext.attachShader(gpuProgram,fs);gpuContext.linkProgram(gpuProgram);
+  if(!gpuContext.getProgramParameter(gpuProgram,gpuContext.LINK_STATUS)){console.warn(gpuContext.getProgramInfoLog(gpuProgram));return false}
+  gpuContext.useProgram(gpuProgram);gpuPosition=gpuContext.getAttribLocation(gpuProgram,'a_position');gpuUV=gpuContext.getAttribLocation(gpuProgram,'a_uv');gpuSampler=gpuContext.getUniformLocation(gpuProgram,'u_texture');gpuTint=gpuContext.getUniformLocation(gpuProgram,'u_tint');
+  gpuContext.enableVertexAttribArray(gpuPosition);gpuContext.enableVertexAttribArray(gpuUV);
+  gpuContext.pixelStorei(gpuContext.UNPACK_FLIP_Y_WEBGL,false);gpuContext.disable(gpuContext.DEPTH_TEST);gpuContext.disable(gpuContext.CULL_FACE);gpuContext.disable(gpuContext.BLEND);
+  gpuBgTexture=gpuTexture();
+  const white=new Uint8Array([255,255,255,255]);
+  gpuWhiteTex=gpuTexture();gpuContext.texImage2D(gpuContext.TEXTURE_2D,0,gpuContext.RGBA,1,1,0,gpuContext.RGBA,gpuContext.UNSIGNED_BYTE,white);
+  gpuRingTex=gpuTexture();
+  const ring=document.createElement('canvas');ring.width=128;ring.height=40;
+  const rc=ring.getContext('2d');rc.clearRect(0,0,128,40);rc.strokeStyle='#ff5a5a';rc.lineWidth=3;rc.strokeRect(2,2,124,36);
+  gpuContext.texImage2D(gpuContext.TEXTURE_2D,0,gpuContext.RGBA,gpuContext.RGBA,gpuContext.UNSIGNED_BYTE,ring);
+  gpuMonitorTextures=Array.from({length:MONITOR_COUNT},()=>gpuTexture());
+  gpuMonitorMeshes=Array(MONITOR_COUNT).fill(null);
+  gpuBgMesh=buildBgMesh();
+  buildBadgeTextures();
+  gpuReady=true;return true;
+}
+function gpuResize(){
+  if(!gpuInit())return false;
+  const r=gpuCanvas.getBoundingClientRect(),q=GPU_QUALITY[qualityName],dpr=Math.min(devicePixelRatio||1,q.dpr);
+  const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+  if(gpuCanvas.width!==w||gpuCanvas.height!==h){gpuCanvas.width=w;gpuCanvas.height=h;gpuContext.viewport(0,0,w,h);gpuUpdateBackground()}
+  return true;
+}
+function gpuUpdateBackground(){
+  if(!gpuInit())return;
+  const w=gpuCanvas.width||1,h=gpuCanvas.height||1;
+  gpuBgCanvas.width=w;gpuBgCanvas.height=h;gpuBgCtx.fillStyle='#05080e';gpuBgCtx.fillRect(0,0,w,h);
+  if(projectionBackground.complete&&projectionBackground.naturalWidth){
+    const scale=Math.min(w/projectionBackground.naturalWidth,h/projectionBackground.naturalHeight);
+    const dw=projectionBackground.naturalWidth*scale,dh=projectionBackground.naturalHeight*scale;
+    gpuBgCtx.drawImage(projectionBackground,(w-dw)/2,(h-dh)/2,dw,dh);
+  }
+  gpuContext.bindTexture(gpuContext.TEXTURE_2D,gpuBgTexture);gpuContext.texImage2D(gpuContext.TEXTURE_2D,0,gpuContext.RGBA,gpuContext.RGBA,gpuContext.UNSIGNED_BYTE,gpuBgCanvas);
+}
+function gpuSetTexture(texture,source){gpuContext.bindTexture(gpuContext.TEXTURE_2D,texture);gpuContext.texImage2D(gpuContext.TEXTURE_2D,0,gpuContext.RGBA,gpuContext.RGBA,gpuContext.UNSIGNED_BYTE,source)}
+function gpuFit(ctx,text,x,y,maxW){let s=String(text||'');while(s.length>1&&ctx.measureText(s).width>maxW)s=s.slice(0,-2)+'…';ctx.fillText(s,x,y)}
+function gpuWrap(ctx,text,x,y,maxW,lineH,maxLines){
+  const lines=[];String(text||'').split('\n').forEach(p=>{let line='';for(const word of p.split(/\s+/)){const test=line?line+' '+word:word;if(line&&ctx.measureText(test).width>maxW){lines.push(line);line=word}else line=test}if(line)lines.push(line)});
+  const visible=lines.slice(0,maxLines);if(lines.length>maxLines&&visible.length){let s=visible.at(-1);while(s.length>2&&ctx.measureText(s+'…').width>maxW)s=s.slice(0,-1);visible[visible.length-1]=s+'…'}
+  visible.forEach((s,i)=>ctx.fillText(s,x,y+i*lineH));return y+visible.length*lineH;
+}
+function gpuRead(id){return document.getElementById(id)?.textContent?.trim()||'—'}
+function gpuBase(ctx,w,h,title,status){
+  ctx.fillStyle='#121a2b';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#2a3a5e';ctx.lineWidth=1;ctx.strokeRect(.5,.5,w-1,h-1);
+  const bar=Math.max(18,h*.11);ctx.fillStyle='#18223a';ctx.fillRect(1,1,w-2,bar);
+  ctx.font=`bold ${Math.max(8,w*.027)}px Segoe UI,Arial`;ctx.fillStyle='#3aa0ff';gpuFit(ctx,title.toUpperCase(),7,bar*.24,w*.72);
+  ctx.font=`${Math.max(7,w*.021)}px Segoe UI,Arial`;ctx.fillStyle='#8aa0c8';gpuFit(ctx,status,w*.78,bar*.25,w*.19);return bar;
+}
+function gpuDrawMonitor(i,canvas,tMs){
+  tMs=tMs||0;
+  const w=SOURCE_W,h=SOURCE_H;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  const c=canvas.getContext('2d');c.clearRect(0,0,w,h);c.textBaseline='top';
+  const names=['1 · Notrufannahme','2 · Einsatzliste','3 · Kartenansicht (GIS)','4 · Fahrzeugstatus','5 · Meldungen / Funklog'];
+  const states=[gpuRead('m1status'),'Echtzeit','OpenStreetMap','Flotte','Live'];const bar=gpuBase(c,w,h,names[i],states[i]);
+  const m=7,fs=Math.max(7,w*.026),sm=Math.max(6,w*.021),lh=Math.max(10,h*.065);
+  if(i===0){
+    const bake=!gpuReady;
+    const ph=animPhase(tMs);
+    const rows=[['Anrufer',gpuRead('caller')],['Telefon',gpuRead('phone')],['Eingang',gpuRead('incoming')],['Stichwort',gpuRead('keyword')],['Priorität',gpuRead('prio')]];let y=bar+5;
+    c.font=`${sm}px Segoe UI,Arial`;rows.forEach(([a,b])=>{const prioRow=a==='Priorität';c.fillStyle='#8aa0c8';c.fillText(a,m,y);if(!prioRow||states[0]==='im Gespräch'||bake){if(bake&&prioRow&&states[0]==='im Gespräch')c.globalAlpha=ph.blink?1:0.3;c.fillStyle='#e6edf7';gpuFit(c,b,w*.30,y,w*.66);c.globalAlpha=1}y+=lh*.68});
+    const by=y+2,bh=Math.max(28,h-by-26);c.fillStyle='#0b1220';c.fillRect(m,by,w-m*2,bh);c.strokeStyle='#2a3a5e';c.strokeRect(m+.5,by+.5,w-m*2-1,bh-1);
+    c.font=`${sm}px Segoe UI,Arial`;c.fillStyle='#e6edf7';gpuWrap(c,gpuRead('calltext'),m+4,by+4,w-m*2-8,lh*.7,Math.max(2,Math.floor((bh-6)/(lh*.7))));
+    c.fillStyle='#8aa0c8';gpuFit(c,gpuRead('phase1'),m,h-20,w-2*m);
+    c.fillStyle='#1e2a44';c.fillRect(m,h-6,w-m*2,3);
+    if(bake){const p=parseFloat(document.getElementById('prog1')?.style.width)||0;c.fillStyle='#3aa0ff';c.fillRect(m,h-6,(w-m*2)*p/100,3);
+      if(states[0]==='im Gespräch'){c.strokeStyle='rgba(255,90,90,'+(0.2+0.55*Math.abs(Math.sin(Math.PI*ph.pulse/8)))+')';c.lineWidth=2;c.strokeRect(w*.755,bar*.2,w*.21,bar*.6)}}
+  }else if(i===1){
+    let y=bar+5;[...document.querySelectorAll('#incidentList li')].slice(0,8).forEach(item=>{const badge=item.querySelector('.badge');const status=badge?.textContent||'EINSATZ';
+      c.font=`bold ${sm}px Segoe UI,Arial`;c.fillStyle=badge?.classList.contains('red')?'#ff8a8a':badge?.classList.contains('blue')?'#90c8ff':'#7affa0';gpuFit(c,status,m,y,w*.18);
+      c.font=`${sm}px Segoe UI,Arial`;c.fillStyle='#e6edf7';gpuFit(c,item.textContent.replace(status,'').trim(),w*.22,y,w*.75);y+=lh*1.25;c.strokeStyle='#1e2a44';c.beginPath();c.moveTo(m,y-2);c.lineTo(w-m,y-2);c.stroke();});
+  }else if(i===2){
+    const my=bar+4,mh=h-bar-28;c.fillStyle='#101b2b';c.fillRect(m,my,w-m*2,mh);c.save();c.translate(m,my);
+    const mm=SCENARIO_MAPS[currentMapIdx];
+    if(mm)c.drawImage(mm,0,0,w-m*2,mh);else drawMapSchematic(c,w-m*2,mh);c.restore();
+    c.font=`${sm}px Segoe UI,Arial`;c.fillStyle='#8aa0c8';gpuFit(c,gpuRead('mapinfo'),m,h-19,w-2*m);
+  }else if(i===3){
+    let y=bar+5;const rows=[...document.querySelectorAll('#vehTable tr')];c.font=`bold ${sm}px Segoe UI,Arial`;c.fillStyle='#8aa0c8';c.fillText('Fzg',m,y);c.fillText('Status',w*.30,y);c.fillText('Pos.',w*.58,y);y+=lh;
+    rows.forEach(r=>{const td=[...r.querySelectorAll('td')];if(td.length<3)return;c.font=`${sm}px Segoe UI,Arial`;c.fillStyle='#e6edf7';gpuFit(c,td[0].textContent,m,y,w*.25);
+      const b=td[1].querySelector('.badge');c.fillStyle=b?.classList.contains('blue')?'#90c8ff':b?.classList.contains('amber')?'#ffd07a':'#7affa0';gpuFit(c,td[1].textContent,w*.30,y,w*.25);
+      c.fillStyle='#c2cee2';gpuFit(c,td[2].textContent,w*.58,y,w*.38);y+=lh;c.strokeStyle='#1e2a44';c.beginPath();c.moveTo(m,y-2);c.lineTo(w-m,y-2);c.stroke();});
+  }else{
+    let y=bar+5;[...document.querySelectorAll('#log .entry')].slice(0,12).forEach(e=>{const ts=e.querySelector('.ts')?.textContent||'';c.font=`${sm}px monospace`;c.fillStyle='#8aa0c8';c.fillText(ts,m,y);c.fillStyle='#e6edf7';gpuFit(c,e.textContent.replace(ts,'').trim(),w*.27,y,w*.70);y+=lh*1.12;});
+  }
+}
+function gpuBilinear(q,u,v){const[a,b,c,d]=q;return[(1-u)*(1-v)*a[0]+u*(1-v)*b[0]+u*v*c[0]+(1-u)*v*d[0],(1-u)*(1-v)*a[1]+u*(1-v)*b[1]+u*v*c[1]+(1-u)*v*d[1]]}
+function gpuBackgroundBox(w,h){if(!projectionBackground.naturalWidth)return{x:0,y:0,w,h,canvasW:w,canvasH:h};const s=Math.min(w/projectionBackground.naturalWidth,h/projectionBackground.naturalHeight),bw=projectionBackground.naturalWidth*s,bh=projectionBackground.naturalHeight*s;return{x:(w-bw)/2,y:(h-bh)/2,w:bw,h:bh,canvasW:w,canvasH:h}}
+function buildBgMesh(){
+  const vb=gpuContext.createBuffer();
+  gpuContext.bindBuffer(gpuContext.ARRAY_BUFFER,vb);
+  gpuContext.bufferData(gpuContext.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,1,-1,1,1,1,1,1,0,-1,1,0,0]),gpuContext.STATIC_DRAW);
+  const ib=gpuContext.createBuffer();
+  gpuContext.bindBuffer(gpuContext.ELEMENT_ARRAY_BUFFER,ib);
+  gpuContext.bufferData(gpuContext.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,1,2,0,2,3]),gpuContext.STATIC_DRAW);
+  return{vb,ib,count:6};
+}
+function gpuMeshKey(i,box,steps){return JSON.stringify([steps,Math.round(box.x*100),Math.round(box.y*100),Math.round(box.w*100),Math.round(box.h*100),Math.round(box.canvasW),Math.round(box.canvasH),mapping.monitors[i].map(p=>[Math.round(p[0]*1e4),Math.round(p[1]*1e4)])])}
+function buildMonitorMesh(i,box,steps){
+  const old=gpuMonitorMeshes[i];
+  if(old){gpuContext.deleteBuffer(old.vb);gpuContext.deleteBuffer(old.ib)}
+  const vertices=[],indices=[];
+  for(let y=0;y<=steps;y++)for(let x=0;x<=steps;x++){
+    const u=x/steps,v=y/steps,p=gpuBilinear(mapping.monitors[i],u,v);
+    const px=box.x+p[0]*box.w,py=box.y+p[1]*box.h;
+    vertices.push(px/box.canvasW*2-1,1-py/box.canvasH*2,u,v);
+  }
+  for(let y=0;y<steps;y++)for(let x=0;x<steps;x++){const a=y*(steps+1)+x,b=a+1,d=a+steps+1,c=d+1;indices.push(a,b,c,a,c,d)}
+  const vb=gpuContext.createBuffer();
+  gpuContext.bindBuffer(gpuContext.ARRAY_BUFFER,vb);
+  gpuContext.bufferData(gpuContext.ARRAY_BUFFER,new Float32Array(vertices),gpuContext.STATIC_DRAW);
+  const ib=gpuContext.createBuffer();
+  gpuContext.bindBuffer(gpuContext.ELEMENT_ARRAY_BUFFER,ib);
+  gpuContext.bufferData(gpuContext.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gpuContext.STATIC_DRAW);
+  gpuMonitorMeshes[i]={vb,ib,count:indices.length,key:gpuMeshKey(i,box,steps)};
+}
+function drawMonitorMesh(mesh,texture,tint){
+  gpuContext.bindBuffer(gpuContext.ARRAY_BUFFER,mesh.vb);
+  gpuContext.vertexAttribPointer(gpuPosition,2,gpuContext.FLOAT,false,16,0);
+  gpuContext.vertexAttribPointer(gpuUV,2,gpuContext.FLOAT,false,16,8);
+  gpuContext.bindBuffer(gpuContext.ELEMENT_ARRAY_BUFFER,mesh.ib);
+  gpuContext.bindTexture(gpuContext.TEXTURE_2D,texture);
+  gpuContext.uniform1i(gpuSampler,0);
+  gpuContext.uniform4f(gpuTint,...(tint||[1,1,1,1]));
+  gpuContext.drawElements(gpuContext.TRIANGLES,mesh.count,gpuContext.UNSIGNED_SHORT,0);
+}
+function buildBadgeTextures(){
+  if(!gpuReady||!gpuContext)return;
+  const prioCls={};
+  SCENARIOS.forEach(s=>{prioCls[s.prio]=s.prioCls});
+  const palette={red:['#6a2a2a','#ff8a8a'],amber:['#6a5020','#ffd07a'],blue:['#1e4a8a','#90c8ff']};
+  Object.entries(prioCls).forEach(([prio,cls])=>{
+    if(gpuBadgeTex[prio])return;
+    const cv=document.createElement('canvas');cv.width=140;cv.height=24;
+    const c=cv.getContext('2d');const[pal,fg]=palette[cls]||palette.red;
+    c.fillStyle=pal;c.fillRect(2,2,136,20);c.strokeStyle=fg;c.strokeRect(2.5,2.5,135,19);
+    c.font='bold 14px Segoe UI,Arial';c.fillStyle=fg;c.textBaseline='middle';c.fillText(prio,9,12);
+    const t=gpuTexture();gpuSetTexture(t,cv);gpuBadgeTex[prio]=t;
+  });
+}
+function drawOverlayQuad(quad,u0,v0,u1,v1,texture,tint){
+  const pts=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>gpuBilinear(quad,u,v));
+  const r=gpuCanvas.getBoundingClientRect();
+  const box=gpuBackgroundBox(r.width,r.height);
+  const verts=pts.map(p=>[(box.x+p[0]*box.w)/box.canvasW*2-1,1-(box.y+p[1]*box.h)/box.canvasH*2]);
+  const uv=[[0,0],[1,0],[1,1],[0,1]];
+  const data=[];verts.forEach((v,i)=>data.push(v[0],v[1],uv[i][0],uv[i][1]));
+  const vb=gpuContext.createBuffer();
+  gpuContext.bindBuffer(gpuContext.ARRAY_BUFFER,vb);
+  gpuContext.bufferData(gpuContext.ARRAY_BUFFER,new Float32Array(data),gpuContext.STREAM_DRAW);
+  const ib=gpuContext.createBuffer();
+  gpuContext.bindBuffer(gpuContext.ELEMENT_ARRAY_BUFFER,ib);
+  gpuContext.bufferData(gpuContext.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,1,2,0,2,3]),gpuContext.STREAM_DRAW);
+  drawMonitorMesh({vb,ib,count:6},texture,tint);
+  gpuContext.deleteBuffer(vb);gpuContext.deleteBuffer(ib);
+}
+function drawLiveOverlays(f){
+  const meta=PRE.meta&&PRE.meta[f];
+  if(!meta||!gpuMonitorMeshes[0])return;
+  const quad=mapping.monitors[0],W=SOURCE_W,H=SOURCE_H;
+  const trackU0=OVL.m/W,trackU1=(W-OVL.m)/W,v0=(H-6)/H,v1=(H-3)/H;
+  if(meta.pct>0.5)drawOverlayQuad(quad,trackU0,v0,trackU0+(trackU1-trackU0)*meta.pct/100,v1,gpuWhiteTex,[.227,.627,1,1]);
+  if(meta.inCall&&meta.badge!=='—'){
+    const bx0=W*.295,by0=OVL.badgeY,bw=140*OVL.lh*.68/24,bh=OVL.lh*.68;
+    drawOverlayQuad(quad,bx0/W,by0/H,(bx0+bw)/W,(by0+bh)/H,gpuBadgeTex[meta.badge],[1,1,1,meta.ph.blink?1:.3]);
+    drawOverlayQuad(quad,(W*.75)/W,(OVL.bar*.15)/H,(W*.975)/W,(OVL.bar*1.05)/H,gpuRingTex,[1,.35,.35,0.15+0.55*Math.abs(Math.sin(Math.PI*meta.ph.pulse/8))]);
+  }
+}
+function gpuRender(f){
+  const r=gpuCanvas.getBoundingClientRect(),w=r.width,h=r.height;if(!w||!h)return;
+  gpuContext.clearColor(.02,.03,.05,1);gpuContext.clear(gpuContext.COLOR_BUFFER_BIT);
+  drawMonitorMesh(gpuBgMesh,gpuBgTexture);
+  const box=gpuBackgroundBox(w,h),steps=GPU_QUALITY[qualityName].mesh;
+  for(let i=0;i<MONITOR_COUNT;i++){
+    const key=gpuMeshKey(i,box,steps),mesh=gpuMonitorMeshes[i];
+    if(!mesh||mesh.key!==key)buildMonitorMesh(i,box,steps);
+    drawMonitorMesh(gpuMonitorMeshes[i],gpuMonitorTextures[i]);
+  }
+  drawLiveOverlays(f);
+}
+function gpuRenderFallback(force){
+  if(!gpuFallbackCtx)return;
+  const f=PRE.ready?gpuCurFrame():0;
+  if(!force&&f===gpuFallbackFrame)return;
+  gpuFallbackFrame=f;
+  const r=gpuFallbackCanvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,GPU_QUALITY[qualityName].dpr);
+  const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+  if(gpuFallbackCanvas.width!==w||gpuFallbackCanvas.height!==h){gpuFallbackCanvas.width=w;gpuFallbackCanvas.height=h}
+  gpuFallbackCtx.setTransform(dpr,0,0,dpr,0,0);gpuFallbackCtx.fillStyle='#05080e';gpuFallbackCtx.fillRect(0,0,r.width,r.height);
+  const bg=fittedBackgroundRect(r.width,r.height);
+  if(projectionBackground.complete&&projectionBackground.naturalWidth)gpuFallbackCtx.drawImage(projectionBackground,bg.x,bg.y,bg.w,bg.h);
+  for(let i=0;i<MONITOR_COUNT;i++){
+    const canvas=PRE.ready?PRE.frames[i]&&PRE.frames[i][f]:monitorTextures[i];
+    if(canvas)drawWarpedMonitor(gpuFallbackCtx,canvas,mapping.monitors[i],bg,dpr);
+  }
+}
+function drawProjection(){
+  if(gpuReady){gpuFallbackCanvas.style.display='none';gpuCanvas.style.display='block';if(!gpuResize())return;gpuRender()}
+  else if(gpuFallbackCtx){gpuCanvas.style.display='none';gpuFallbackCanvas.style.display='block';gpuRenderFallback(true)}
+}
+function updateBackgroundTexture(){
+  if(!gpuInit())return;
+  const w=gpuCanvas.width||1,h=gpuCanvas.height||1;
+  gpuBgCanvas.width=w;gpuBgCanvas.height=h;gpuBgCtx.fillStyle='#05080e';gpuBgCtx.fillRect(0,0,w,h);
+  if(projectionBackground.complete&&projectionBackground.naturalWidth){
+    const scale=Math.min(w/projectionBackground.naturalWidth,h/projectionBackground.naturalHeight);
+    const dw=projectionBackground.naturalWidth*scale,dh=projectionBackground.naturalHeight*scale;
+    gpuBgCtx.drawImage(projectionBackground,(w-dw)/2,(h-dh)/2,dw,dh);
+  }
+  gpuContext.bindTexture(gpuContext.TEXTURE_2D,gpuBgTexture);
+  gpuContext.texImage2D(gpuContext.TEXTURE_2D,0,gpuContext.RGBA,gpuContext.RGBA,gpuContext.UNSIGNED_BYTE,gpuBgCanvas);
+}
+/* Vorberechnete Frames: Die Engine läuft in virtueller Zeit eine Sequenz aus PRE.seqInc
+   Einsätzen durch. Fortschritt, Blinkern und Puls werden als GPU-Overlays gezeichnet,
+   damit die Monitor-Texturen nur bei echtem Inhaltswechsel neu erzeugt werden. */
+const PRE={frameMs:33,frames:[],meta:[],loopMs:0,ready:false,offset:0,seqInc:6};
+let gpuLastFrame=-1,gpuLastRefs=[];
+const OVL={};
+function animPhase(t){return{blink:Math.floor(t/500)%2,pulse:Math.floor((t%1200)/150)}}
+function prerenderTimeline(){
+  const step=PRE.frameMs;
+  const base=Date.now();
+  const list=document.getElementById('incidentList'),logEl=document.getElementById('log');
+  const snapList=list.innerHTML,snapLog=logEl.innerHTML;
+  const targetNo=3+PRE.seqInc;
+  incidentNo=3;phaseIdx=0;phaseStart=0;curDur=phases.map(p=>p.dur);
+  const frames=Array.from({length:MONITOR_COUNT},()=>[]);
+  const meta=[],maxFrames=PRE.seqInc*180*24;
+  const cache=Array.from({length:MONITOR_COUNT},()=>new Map());
+  let t=0;
+  while(incidentNo<targetNo&&frames[0].length<maxFrames){
+    virtualNow=base+t;
+    tick(virtualNow);
+    if(incidentNo>=targetNo&&phaseIdx===0)break;
+    const inCall=document.getElementById('m1status').textContent==='im Gespräch';
+    meta.push({pct:Math.round(parseFloat(document.getElementById('prog1').style.width)||0),
+               inCall,badge:inCall?document.getElementById('prio').textContent:'—',
+               ph:animPhase(t)});
+    for(let i=0;i<MONITOR_COUNT;i++){
+      const sig=monitorSections[i].textContent+'|m'+currentMapIdx+(i===0?'|o':'');
+      let canvas=cache[i].get(sig);
+      if(!canvas){canvas=document.createElement('canvas');gpuDrawMonitor(i,canvas,t);cache[i].set(sig,canvas)}
+      frames[i].push(canvas);
+    }
+    t+=step;
+  }
+  virtualNow=null;
+  phaseIdx=0;phaseStart=0;incidentNo=3;curDur=phases.map(p=>p.dur);
+  list.innerHTML=snapList;logEl.innerHTML=snapLog;
+  resetIncident();
+  PRE.frames=frames;PRE.meta=meta;PRE.loopMs=frames[0].length*step;PRE.ready=true;
+  PRE.offset=Math.floor(Math.random()*frames[0].length);
+  OVL.m=7;OVL.bar=Math.max(18,SOURCE_H*.11);OVL.lh=Math.max(10,SOURCE_H*.065);
+  OVL.badgeY=OVL.bar+5+4*OVL.lh*.68;
+  buildBadgeTextures();
+  gpuLastFrame=-1;gpuLastRefs=Array(MONITOR_COUNT).fill(null);
+}
+function gpuCurFrame(){return(PRE.offset+Math.floor((performance.now()%PRE.loopMs)/PRE.frameMs))%(PRE.frames[0]?PRE.frames[0].length:1)}
+function gpuFrame(){
+  if(!liveActive)return;
+  let f=-1;
+  if(gpuReady){
+    if(PRE.ready){
+      f=gpuCurFrame();
+      if(f!==gpuLastFrame){
+        gpuLastFrame=f;
+        for(let i=0;i<MONITOR_COUNT;i++){
+          const frame=PRE.frames[i][f];
+          if(frame===gpuLastRefs[i])continue;
+          gpuLastRefs[i]=frame;
+          gpuSetTexture(gpuMonitorTextures[i],frame);
+        }
+      }
+    }
+    gpuRender(f);
+  }else gpuRenderFallback(false);
+  gpuRaf=requestAnimationFrame(gpuFrame);
+}
+function applyQuality(name){
+  if(!GPU_QUALITY[name])return;
+  qualityName=name;SOURCE_W=GPU_QUALITY[name].width;SOURCE_H=GPU_QUALITY[name].height;MESH_STEPS=GPU_QUALITY[name].mesh;
+  localStorage.setItem('monitorRenderQuality',name);document.getElementById('qualitySelect').value=name;
+  if(liveActive)drawProjection();
+}
+function enterLive(){
+  liveActive=true;
+  if(!PRE.ready)prerenderTimeline();
+  if(!gpuInit()){
+    gpuFallbackCtx=gpuFallbackCanvas.getContext('2d');
+    if(!gpuFallbackCtx){console.warn('Weder WebGL noch Canvas 2D verfügbar');return}
+    gpuCanvas.style.display='none';gpuFallbackCanvas.style.display='block';
+  }
+  document.getElementById('renderMode').textContent='Renderer: '+(gpuReady?'WebGL (GPU)':'Canvas 2D (CPU)');
+  drawProjection();
+  cancelAnimationFrame(gpuRaf);gpuLastFrame=-1;gpuFallbackFrame=-1;
+  gpuRaf=requestAnimationFrame(gpuFrame);
+}
+function exitLive(){liveActive=false;cancelAnimationFrame(gpuRaf)}
+document.getElementById('qualitySelect').addEventListener('change',e=>applyQuality(e.target.value));
+window.addEventListener('resize',()=>{if(liveActive)drawProjection()});
+prerenderTimeline();
+const initialView=new URLSearchParams(location.search).get('view');
+if(['monitor','mapping','live'].includes(initialView))showView(initialView);
+</script>
+</body>
+</html>
