@@ -28,12 +28,12 @@ Vorgaben:
 
 ## 2. SVG-Logo einbinden
 
-Der Koordinator hat fünf SVG-Varianten geliefert:
-`Webpräsenz/OUTBOX/2026-12-04-Logo-SVG-Varianten/`
+**Entschieden (2026-12-05): Variante A – Schild mit zwei Bambusblättern.**
+Verbindliche Datei: `Webpräsenz/public/assets/branding/cusquea-logo.svg`.
 
-- Varianten und Konzepte: siehe `README.md` im selben Ordner.
-- Nach Auswahl durch den Koordinator: Logo in Header, Favicon und ggf. OG-Image einbinden.
-- **Keine Schrift im Logo.** Der Schriftzug „First Response" bleibt Text der Seite.
+- Konzept und Varianten: `Webpräsenz/OUTBOX/2026-12-05-Logo-Cusquea/README.md`.
+- Logo in Header, Favicon und ggf. OG-Image einbinden.
+- **Keine Schrift im Logo.** Der Schriftzug „Cusquea Games" und der Slogan „That others may play" bleiben Text der Seite.
 - Logo muss auf dunklem Hintergrund (`#0d1117`) und klein (24 px) lesbar bleiben.
 
 ## Regeln

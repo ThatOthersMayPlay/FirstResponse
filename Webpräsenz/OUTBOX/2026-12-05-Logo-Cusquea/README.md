@@ -1,7 +1,11 @@
 # Cusquea Games – Logo-Entwürfe
 
 **Erstellt:** 2026-12-05 · Koordinator
-**Status:** Entwurf, Auswahl offen
+**Status:** entschieden 2026-12-05 – **Variante A**
+
+> **Entscheidung (2026-12-05):** Variante A ist das Firmenlogo von Cusquea Games.
+> Verbindliche Datei: `Webpräsenz/public/assets/branding/cusquea-logo.svg`.
+> Der Slogan „That others may play" wird als Text gesetzt, nicht ins Zeichen gebacken.
 
 Firmenlogo für Cusquea Games. Schild als Gestaltungselement (kein Wappen), Motiv Bambus, teils mit den Initialen CQ. Ohne Schrift im Bild.
 
