@@ -47,7 +47,9 @@ Referenzbilder aus `Bildererzeugung/` sind **nicht** automatisch Vorgabe. Die Vo
 ## 4. Ablage
 
 - **Blender-Dateien (`.blend`) und Zwischenstände** bleiben außerhalb des Repos (Arbeitsordner, Pfad im Auftrag festgelegt).
-- **Ergebnisse** (Exportdateien, Renders, Kurzbericht mit Parametern und Version) kommen nach `Modeling/OUTBOX/`.
+- **Renderausgaben, Tests und Iterationen** kommen nach `Modeling/Renders/<Thema>/` (lokal, nicht committen).
+- **Finale Ergebnisse** (Exportdateien, Renders, Kurzbericht mit Parametern und Version) kommen nach `Modeling/OUTBOX/`.
+- **Nichts nach `Bilderzeugung/` schreiben** – dieser Bereich gehört dem Bildererzeugungs-Agenten.
 - **Keine Dateien direkt nach `unity/`.** Übernahme in Unity erfolgt nur über einen Auftrag des Koordinators.
 - Große Binärdateien: Vor dem Commit prüfen, ob sie ins Repo gehören. Im Zweifel fragen.
 

@@ -10,6 +10,10 @@ Fälligkeit: 2026-11-20
 Abhängigkeiten: HTML-Prototype/OUTBOX/2026-08-15-Aufgabe-Beispielszene-Szene1.md; HTML-Prototype/scenes/ (Platzhalter-PNGs vorhanden); Spielmechanik/OUTBOX/2026-11-04-Info-Gedanken-Agenda-Konzept.md
 ---
 
+> **Hinweis (Koordinator, 2026-12-04):** Die verbindliche Reihenfolge der Prototyp-Arbeiten steht in
+> `INBOX/2026-12-04-Aufgabe-Framework-Szenenuebergaenge-Mapping-Hybrid.md`. Diese Aufgabe bleibt
+> bestehen; der Framework-Ausbau hat Vorrang vor weiteren Hintergründen.
+
 ## Ziel
 
 Der Prototyp soll spielbar sein und **intuitiv bedienbar** sein. Aktuell sind die Szenen-Bilder Platzhalter. Es fehlt mindestens eine Möglichkeit, Hintergrundbilder einzubinden, und die vorhandenen Platzhalter sollen als echte Hintergründe angezeigt werden. Der Prototyp soll mit den vorhandenen Beispielbildern (Platzhalter-PNGs in `scenes/`) eine erste spielbare Version ergeben, die ohne Anleitung nutzbar ist.

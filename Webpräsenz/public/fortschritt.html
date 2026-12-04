@@ -6,36 +6,133 @@
   <title>First Response – Fortschritt</title>
   <meta name="description" content="First Response – Stand und Entwicklung des Projekts">
   <style>
-    body { margin: 0; padding: 0; font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; }
-    .wrap { max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
-    h1 { font-size: 1.8rem; margin: 0 0 1rem; }
-    h2 { font-size: 1.4rem; margin: 0 0 0.75rem; }
-    p { color: #9aa7b4; line-height: 1.6; }
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #262d36;
+      --text: #e6edf3;
+      --muted: #9aa7b4;
+      --accent: #e5484d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.65;
+    }
     a { color: #ff8a8e; }
-    nav { margin: 2rem 0; }
-    nav a { margin-right: 1rem; color: #9aa7b4; text-decoration: none; }
-    nav a:hover { color: #ff8a8e; }
-    .section { margin-top: 2rem; }
+    a:hover { color: #ffb3b5; }
+    .wrap { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
+    nav {
+      display: flex; flex-wrap: wrap; gap: 1rem;
+      padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);
+      max-width: 60rem; margin: 0 auto;
+    }
+    nav a { color: var(--muted); text-decoration: none; }
+    nav a:hover { color: var(--text); }
+    nav .here { color: var(--text); font-weight: 600; }
+    main { padding: 3rem 0 2rem; }
+    .eyebrow {
+      display: inline-block; font-size: .75rem; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--accent);
+      border: 1px solid var(--accent); border-radius: 999px;
+      padding: .2rem .7rem; margin-bottom: 1rem;
+    }
+    h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.15; margin: 0 0 1rem; }
+    .lead { font-size: 1.1rem; color: var(--muted); max-width: 42rem; margin: 0 0 2.5rem; }
+    h2 { font-size: 1.35rem; margin: 2.5rem 0 1rem; }
+    .grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: .75rem; padding: 1.15rem 1.25rem;
+    }
+    .card h3 { font-size: 1rem; margin: 0 0 .5rem; }
+    .card p { margin: 0; color: var(--muted); font-size: .95rem; }
+    ul.next { color: var(--muted); padding-left: 1.2rem; margin: 0; }
+    ul.next li { margin-bottom: .4rem; }
+    .closing {
+      margin-top: 2.5rem; padding: 1.25rem 1.4rem;
+      border-left: 3px solid var(--accent); background: var(--panel);
+      border-radius: 0 .5rem .5rem 0; color: var(--muted);
+    }
+    footer {
+      margin-top: 3rem; padding-top: 1rem;
+      border-top: 1px solid var(--border); color: var(--muted);
+    }
+    footer p { margin: 0; }
   </style>
 </head>
 <body>
   <nav>
-    <a href="index.html">Zur Startseite</a>
+    <a href="index.html">Startseite</a>
     <span class="divider">|</span>
     <a href="spiel.html">Spiel</a>
     <span class="divider">|</span>
+    <span class="here">Fortschritt</span>
+    <span class="divider">|</span>
     <a href="unterstuetzen.html">Unterstützen</a>
   </nav>
+
   <main class="wrap">
-    <h1>First Response – Fortschritt</h1>
-    <p>Hier finden Sie Informationen zum aktuellen Stand des Projekts First Response.</p>
-    <section class="section">
-      <p>First Response befindet sich in der Konzeptionsphase. KI unterstützt den Entwicklungsprozess, doch die kreative Vision und die menschliche Perspektive stehen im Mittelpunkt. Ziel ist ein Spiel mit Herzschlag: eine authentische, emotionale Geschichte, die herausfordert, berührt und im Gedächtnis bleibt.</p>
-    </section>
+    <span class="eyebrow">Stand: Dezember 2026</span>
+    <h1>First Response wächst.</h1>
+    <p class="lead">
+      Ein Spiel über Menschen, die in Ausnahmesituationen Entscheidungen treffen müssen.
+      Hier zeigen wir, woran wir gerade arbeiten – offen und ohne Release-Datum.
+    </p>
+
+    <h2>Woran wir gerade arbeiten</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Die Geschichte</h3>
+        <p>
+          Ein vierteiliger Prolog ist ausgearbeitet: ein Krankenhauszimmer, die Leitstelle,
+          eine Umkleide und eine Erinnerung. Schon der Einstieg stellt die Frage,
+          wie viel Zeit man sich für andere nimmt – und was das kostet.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Die Figuren</h3>
+        <p>
+          Regina, Kilian und weitere Figuren liegen als texturierte 3D-Modelle vor.
+          Posen und Animationen entstehen gerade – damit Figuren nicht nur sprechen,
+          sondern auch zögern, innehalten und reagieren können.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Der Prototyp</h3>
+        <p>
+          Im Browser laufen bereits Szenenwechsel, Dialogoptionen und Atmosphäre.
+          Aktuell entstehen weiche Übergänge – Unschärfe, Schwarzblende, Zoom –
+          und Ebenen, die 3D-Figuren vor gemalte Hintergründe setzen.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Die Stimmen</h3>
+        <p>
+          Die Vertonung wird vorbereitet. Jede Figur soll eine eigene Stimme bekommen,
+          die zu ihrer Geschichte passt – vom ruhigen Ton am Telefon bis zum Nachklang
+          einer Erinnerung.
+        </p>
+      </div>
+    </div>
+
+    <h2>Was als Nächstes kommt</h2>
+    <ul class="next">
+      <li>Eine erste vollständig spielbare Szene, von Anfang bis Ende.</li>
+      <li>Echte Szenenbilder statt Platzhalter.</li>
+      <li>Mehr Klang: Schritte, Funk, Stille.</li>
+    </ul>
+
+    <p class="closing">
+      First Response entsteht Schritt für Schritt. Wir zeigen Zwischenstände,
+      sobald sie etwas zu erzählen haben – und freuen uns über Begleitung auf dem Weg.
+    </p>
+
+    <footer>
+      <p>&copy; 2026 Cusquea Games – Achim Dieterle<br>
+      <a href="index.html">Zur Startseite</a></p>
+    </footer>
   </main>
-  <footer style="margin-top:2rem; padding-top:1rem; border-top:1px solid #262d36; color:#9aa7b4;">
-    <p>&copy; 2026 Cusquea Games – Achim Dieterle<br>
-    <a href="index.html">Zur Startseite</a></p>
-  </footer>
 </body>
 </html>

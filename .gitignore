@@ -95,3 +95,10 @@ Modeling/*.blend
 Modeling/*.blend1
 *.blend
 *.blend1
+
+# Modeling: lokale Render-Iterationen und schwere Exporte (nicht ins Repo)
+Modeling/Renders/
+Modeling/ARCHIV/*.obj
+Modeling/ARCHIV/*.fbx
+Modeling/ARCHIV/*.mtl
+Modeling/ARCHIV/*.png
