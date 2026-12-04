@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>First Response – Szenen-Tooling (Architektur)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d0f14; --panel: #14171f; --edge: #232837;
+    --text: #e6e9f0; --dim: #8a92a6; --accent: #4fd1c5; --warn: #f0b429;
+  }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55; padding: 28px 20px 60px;
+  }
+  main { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  header { border-bottom: 1px solid var(--edge); padding-bottom: 14px; }
+  h1 { font-size: 1.35rem; letter-spacing: .03em; }
+  header .meta { color: var(--dim); font-size: .82rem; margin-top: 4px; }
+  h2 { font-size: 1.02rem; color: var(--accent); margin-bottom: 8px; letter-spacing: .04em; text-transform: uppercase; }
+  section { background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; padding: 16px 18px; }
+  p { margin-bottom: 8px; }
+  p:last-child { margin-bottom: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .87rem; margin-top: 6px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--edge); vertical-align: top; }
+  th { color: var(--dim); font-weight: 600; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+  td code, p code, li code { background: #0a0c11; border: 1px solid var(--edge); border-radius: 3px; padding: 0 4px; font-family: Consolas, monospace; font-size: .85em; }
+  ul, ol { margin: 4px 0 0 18px; }
+  li { margin-bottom: 4px; }
+  pre { background: #0a0c11; border: 1px solid var(--edge); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: Consolas, monospace; font-size: .8rem; line-height: 1.45; }
+  .tag { display: inline-block; font-size: .72rem; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--edge); color: var(--dim); }
+  .ok { color: var(--accent); border-color: var(--accent); }
+  .open { color: var(--warn); border-color: var(--warn); }
+  footer { color: var(--dim); font-size: .78rem; border-top: 1px solid var(--edge); padding-top: 12px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>First Response – Szenen-Tooling &amp; Mapping</h1>
+  <div class="meta">Architektur-Kurzfassung · Stand 2026-12-04 · HTML-Prototyp-Agent · Basis: <code>notrufzentrale/</code></div>
+</header>
+
+<section>
+  <h2>1. Ziel</h2>
+  <p>Ein <strong>universelles Tool</strong> für alle Point&amp;Click-Szenen: beliebig viele Bild-in-Bild-Bereiche pro Szene (statt fix 5 Monitore), Ebenen für Vorder-/Hintergrund, 3D-Charakter dazwischen, Geräte-Crops (PC/Smartphone). Aufrufbar für jede Szene – besonders für Szenen in der Notrufzentrale.</p>
+</section>
+
+<section>
+  <h2>2. Festgelegte Entscheidungen</h2>
+  <table>
+    <tr><th>Punkt</th><th>Entscheidung</th></tr>
+    <tr><td>Regionen</td><td><strong>N statt 5</strong>: Regionsliste pro Szene (hinzufügen/entfernen/duplizieren), Save/Load inklusive.</td></tr>
+    <tr><td>Laufzeit-Inhalte</td><td><strong>Vorgerendert</strong> (Video/Bild/Canvas) – keine Live-iframes, keine Capture-Schleife. Performance garantiert.</td></tr>
+    <tr><td>Editor-Seite</td><td><strong>Eine</strong> Quellen-Abstraktion + <strong>ein</strong> Bake-Schritt → einheitliche Assets.</td></tr>
+    <tr><td>Seitenverhältnis</td><td>Designfläche + <strong>Crop-Profile</strong> (PC 16:9, Phone 9:16); Editor zeigt weggeschnittenen Bereich.</td></tr>
+    <tr><td>Ebenen</td><td>Hintergrund → Charakter (3D) → Vordergrund-Cutout (Alpha). Okklusion über Reihenfolge, kein Tiefenpuffer.</td></tr>
+    <tr><td>Datenmodell</td><td><strong>Ein</strong> Schema <code>scene.json</code> (v2) für Ebenen, Regionen, Masken, Gameplay.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>3. Pipeline</h2>
+  <pre>AUTHORING (Editor, offline)                 RUNTIME (Spiel)
+──────────────────────────────              ──────────────────────────────
+Szene: bg, layers, masks,      ──bake──▶    scene.json + media/
+regions[N] mit Quelle                       ├─ bg.jpg
+  ├─ HTML/JS-Komponente                     ├─ fg.png (Okklusion)
+  ├─ Video / Bild                           ├─ mon1.mp4, mon2.mp4 …
+  ├─ prozedurales Canvas (Regen)            └─ rain.webm
+  └─ Bildsequenz                                  │
+        ▼                                         ▼
+  Headless-Render → Frames → ffmpeg      Kompositor: Quads warpen,
+  (fixe fps, Loop, Manifest, Hash)       Blends, Masken, Ebenen</pre>
+  <p>Transparente Overlays (z. B. Regen am Fenster) werden auf Schwarz gerendert und mit <code>screen</code>/additiv komponiert – funktioniert ohne Alpha-Codec in allen Browsern.</p>
+</section>
+
+<section>
+  <h2>4. Sonderfälle der Monitore (müssen erhalten bleiben)</h2>
+  <table>
+    <tr><th>#</th><th>Fall</th><th>Ist-Wert</th><th>Regel im Tool</th></tr>
+    <tr><td>1</td><td>Blinken</td><td>1 s, <code>steps(2)</code> → 500 ms</td><td>Perioden-Definition zentral (<code>phases.js</code>)</td></tr>
+    <tr><td>2</td><td>Puls</td><td>1,2 s, Schritt 150 ms</td><td>Phase = <code>floor(t%1200/150)</code>, fps-kompatibel</td></tr>
+    <tr><td>3</td><td>Phasen-Overlays</td><td>Badge/Ring separat gerendert</td><td>Procedural + Timing aus Manifest</td></tr>
+    <tr><td>4</td><td>Deterministische Zeit</td><td><code>virtualNow</code></td><td>Bake läuft in virtueller Zeit</td></tr>
+    <tr><td>5</td><td>Seeded RNG</td><td><code>seedRng(seed)</code></td><td>Reproduzierbare Einsätze</td></tr>
+    <tr><td>6</td><td>Qualitäts-Presets</td><td>240/360/480 px, mesh 4/6/8, dpr 1–1.5</td><td>Ein Preset-Satz statt zwei</td></tr>
+    <tr><td>7</td><td>Pre-Render-Pfad</td><td><code>PRE{frameMs:33, loopMs}</code></td><td>Basis für Bake (nicht neu bauen)</td></tr>
+    <tr><td>8</td><td>Kartenkacheln</td><td>OSM-Tiles online</td><td>Beim Bake einbrennen (offline-fähig)</td></tr>
+  </table>
+  <p><strong>Invariante:</strong> Loop = gemeinsames Vielfaches aller Perioden. Blink 1000 ms + Puls 1200 ms → <code>LCM = 6000</code>; empfohlen <strong>12000 ms</strong>. Puls-Schritt 150 ms verlangt <strong>20 fps</strong> (50 ms) – bei 30 fps bricht die Phase. Der Bake bricht bei Verletzung ab.</p>
+</section>
+
+<section>
+  <h2>5. Modulstruktur</h2>
+  <pre>notrufzentrale/
+  core/                 ← szenenunabhängig (das „Tool")
+    clock.js  rng.js  phases.js
+    monitors/           ← Komponenten 1..n
+    capture.js  projection.js
+    quality.js  bake.js
+  scenes/&lt;szene&gt;/
+    scene.json          ← Regionen, Mapping, Quellen, Timing, Targets
+    content/…
+  studio.html           ← Editor: Szene wählen → mappen → baken
+  runtime/player.js     ← spielt gebackene Assets + Overlays</pre>
+</section>
+
+<section>
+  <h2>6. Datenmodell (Auszug)</h2>
+  <pre>{
+  "version": 2,
+  "stage":   { "w": 1920, "h": 1080 },
+  "targets": [
+    { "id": "pc",    "aspect": "16:9", "crop": [0,0,1920,1080] },
+    { "id": "phone", "aspect": "9:16", "crop": [660,0,600,1080] }
+  ],
+  "layers": [
+    { "id": "bg",   "kind": "image", "src": "bg.jpg" },
+    { "id": "char", "kind": "character" },
+    { "id": "fg",   "kind": "image", "src": "fg.png", "mask": "mask.fg" }
+  ],
+  "regions": [
+    { "id": "mon1", "layer": "fg", "corners": [[..],[..],[..],[..]],
+      "source": { "kind": "monitor", "component": "notrufannahme" },
+      "bake": { "fps": 20, "loopMs": 12000 } },
+    { "id": "rain", "layer": "fg", "corners": [[..],[..],[..],[..]],
+      "source": { "kind": "canvas", "preset": "rain" },
+      "blend": "screen", "opacity": .6, "mask": "mask.window" }
+  ],
+  "animation": { "fps": 20, "blinkMs": 500, "pulseMs": 1200, "pulseStepMs": 150, "loopMs": 12000 },
+  "gameplay": { "walkable": [...], "ground": [...], "spawn": [x,y] }
+}</pre>
+</section>
+
+<section>
+  <h2>7. Phasenplan</h2>
+  <table>
+    <tr><th>Phase</th><th>Inhalt</th><th>Status</th></tr>
+    <tr><td>A</td><td>Schema v2, Regionsliste, Crop-Overlay, Migration der 5-Monitor-JSON</td><td><span class="tag">offen</span></td></tr>
+    <tr><td>B</td><td>Bake-Pipeline (Quellen → Frames → ffmpeg → Manifest)</td><td><span class="tag">offen</span></td></tr>
+    <tr><td>C</td><td>Runtime-Kompositor (Quads, Blends, Ebenen, Charakter, Okklusion)</td><td><span class="tag">offen</span></td></tr>
+    <tr><td>D</td><td>Masken-Modus im Editor (Graustufen → Alpha)</td><td><span class="tag">offen</span></td></tr>
+  </table>
+  <p>Reihenfolge A → B → C → D. Kein Rewrite: Hintergrund-Upload, Eckpunkt-Handles, JSON-Export und Pre-Render-Pfad werden wiederverwendet.</p>
+</section>
+
+<footer>
+  First Response · HTML-Prototyp-Agent · 2026-12-04 · Quelle: <code>HTML-Prototype/notrufzentrale/index.html</code>
+</footer>
+
+</main>
+</body>
+</html>
