@@ -1,10 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cusquea Games">
   <title>Cusquea Games – Schild mit zwei Bambusblättern</title>
   <path d="M 256 40 L 424 98 V 256 C 424 356 350 426 256 470 C 162 426 88 356 88 256 V 98 Z" fill="#e5484d"/>
-  <path d="M 206 392 Q 340 330 356 140 Q 230 200 206 392 Z" fill="#e6edf3"/>
-  <path d="M 244 396 Q 170 330 140 230 Q 200 250 244 396 Z" fill="#e6edf3"/>
-  <g fill="none" stroke="#e5484d" stroke-width="5" stroke-linecap="round">
-    <path d="M 218 378 Q 288 268 346 152"/>
-    <path d="M 238 382 Q 186 310 152 240"/>
+  <g transform="translate(10 0)">
+    <path d="M 206 392 Q 340 330 356 140 Q 230 200 206 392 Z" fill="#e6edf3"/>
+    <path d="M 244 396 Q 170 330 140 230 Q 200 250 244 396 Z" fill="#e6edf3"/>
+    <g fill="none" stroke="#e5484d" stroke-width="5" stroke-linecap="round">
+      <path d="M 218 378 Q 288 268 346 152"/>
+      <path d="M 238 382 Q 186 310 152 240"/>
+    </g>
   </g>
 </svg>
