@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cusquea Games">
+  <title>Cusquea Games – Schild mit Bambus-Sprössling</title>
+  <path d="M 256 40 L 424 98 V 256 C 424 356 350 426 256 470 C 162 426 88 356 88 256 V 98 Z" fill="#e5484d"/>
+  <path d="M 256 402 Q 300 330 296 140 Q 230 220 256 402 Z" fill="#e6edf3"/>
+  <path d="M 246 398 Q 176 330 146 232 Q 206 252 246 398 Z" fill="#e6edf3"/>
+  <path d="M 266 398 Q 336 330 366 232 Q 306 252 266 398 Z" fill="#e6edf3"/>
+  <g fill="none" stroke="#e5484d" stroke-width="5" stroke-linecap="round">
+    <path d="M 258 386 Q 288 270 292 156"/>
+    <path d="M 242 384 Q 190 312 158 242"/>
+    <path d="M 270 384 Q 322 312 354 242"/>
+  </g>
+</svg>

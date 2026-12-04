@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cusquea Games">
+  <title>Cusquea Games – Schild mit CQ-Monogramm</title>
+  <path d="M 256 40 L 424 98 V 256 C 424 356 350 426 256 470 C 162 426 88 356 88 256 V 98 Z" fill="#e5484d"/>
+  <g fill="none" stroke="#e6edf3" stroke-width="32" stroke-linecap="round">
+    <path d="M 219.9 297.5 A 62 62 0 1 1 219.9 202.5"/>
+    <circle cx="308" cy="250" r="62"/>
+    <path d="M 350 296 L 376 322"/>
+  </g>
+  <g stroke="#e5484d" stroke-width="7" stroke-linecap="round">
+    <line x1="142.9" y1="272.1" x2="114.4" y2="288.6"/>
+    <line x1="142.9" y1="227.9" x2="114.4" y2="211.4"/>
+    <line x1="360.6" y1="194.7" x2="379.1" y2="173.9"/>
+    <line x1="360.6" y1="305.3" x2="379.1" y2="326.1"/>
+  </g>
+</svg>
