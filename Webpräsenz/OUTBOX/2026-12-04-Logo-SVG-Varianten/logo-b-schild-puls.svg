@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="First Response">
+  <title>First Response – Schild mit Puls</title>
+  <defs>
+    <mask id="shieldPulse">
+      <rect width="512" height="512" fill="#000"/>
+      <path d="M 256 44 L 420 100 V 258 C 420 356 348 424 256 466 C 164 424 92 356 92 258 V 100 Z" fill="#fff"/>
+      <path d="M 132 262 H 196 L 224 206 L 258 320 L 292 230 L 316 262 H 380"
+            fill="none" stroke="#000" stroke-width="32"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <path d="M 256 44 L 420 100 V 258 C 420 356 348 424 256 466 C 164 424 92 356 92 258 V 100 Z"
+        fill="#e5484d" mask="url(#shieldPulse)"/>
+</svg>

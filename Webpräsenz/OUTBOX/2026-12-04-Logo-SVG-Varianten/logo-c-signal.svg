@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="First Response">
+  <title>First Response – Signal</title>
+  <circle cx="256" cy="256" r="64" fill="#e5484d"/>
+  <rect x="240" y="212" width="32" height="88" rx="16" fill="#e6edf3"/>
+  <rect x="212" y="240" width="88" height="32" rx="16" fill="#e6edf3"/>
+  <g fill="none" stroke="#e6edf3" stroke-width="26" stroke-linecap="round">
+    <path d="M 324.8 157.7 A 120 120 0 0 1 324.8 354.3"/>
+    <path d="M 359.2 108.6 A 180 180 0 0 1 359.2 403.4"/>
+    <path d="M 393.6 59.4 A 240 240 0 0 1 393.6 452.6"/>
+  </g>
+</svg>

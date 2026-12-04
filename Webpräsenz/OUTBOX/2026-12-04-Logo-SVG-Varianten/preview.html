@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Response – Logo-Varianten (SVG)</title>
+<style>
+  :root { --dark:#0d1117; --panel:#161b22; --line:#262d36; --text:#e6edf3; --muted:#9aa7b4; --accent:#e5484d; --light:#f2f5f8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--dark); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.6; }
+  .wrap { max-width:68rem; margin:0 auto; padding:2rem 1.25rem 4rem; }
+  h1 { font-size:1.6rem; margin:0 0 .25rem; }
+  .sub { color:var(--muted); margin:0 0 2.5rem; }
+  h2 { font-size:1.05rem; margin:0; }
+  .row { border:1px solid var(--line); border-radius:.75rem; overflow:hidden; margin-bottom:1.25rem; }
+  .row-head { display:flex; align-items:baseline; gap:.75rem; padding:.8rem 1.1rem; background:var(--panel); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .row-head code { color:var(--muted); font-size:.8rem; }
+  .row-head .tag { margin-left:auto; font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .swatches { display:grid; grid-template-columns:1fr 1fr; }
+  .swatch { display:flex; align-items:center; justify-content:center; gap:1.5rem; padding:2rem 1rem; flex-wrap:wrap; }
+  .swatch.dark { background:var(--dark); }
+  .swatch.light { background:var(--light); }
+  .swatch img { width:120px; height:120px; display:block; }
+  .swatch img.small { width:40px; height:40px; }
+  .swatch img.tiny { width:24px; height:24px; }
+  .label { width:100%; text-align:center; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .swatch.light .label { color:#6b7683; }
+  .note { color:var(--muted); font-size:.85rem; padding:0 1.1rem 1rem; margin:.6rem 0 0; }
+  .badge { display:inline-block; font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; border:1px solid var(--accent); color:var(--accent); border-radius:999px; padding:.1rem .6rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Logo-Varianten – SVG</h1>
+  <p class="sub">Quadratisch, transparenter Hintergrund, ohne Schrift. Jede Variante in einer Fassung für dunklen und für hellen Grund, dazu geprüft bei 40&nbsp;px und 24&nbsp;px.</p>
+
+  <div class="row">
+    <div class="row-head"><h2>A – Puls-Kreuz</h2><code>logo-a-puls-kreuz.svg / -lightbg.svg</code><span class="tag">Empfehlung</span></div>
+    <div class="swatches">
+      <div class="swatch dark"><span class="label">Dunkler Grund</span><img src="logo-a-puls-kreuz.svg" alt=""><img class="small" src="logo-a-puls-kreuz.svg" alt=""><img class="tiny" src="logo-a-puls-kreuz.svg" alt=""></div>
+      <div class="swatch light"><span class="label">Heller Grund</span><img src="logo-a-puls-kreuz-mono-dark.svg" alt=""><img class="small" src="logo-a-puls-kreuz-mono-dark.svg" alt=""><img class="tiny" src="logo-a-puls-kreuz-mono-dark.svg" alt=""></div>
+    </div>
+    <p class="note">Kreuz aus zwei Achsen, in die ein Herzschlag geschnitten ist. Verbindet Erste Hilfe mit dem Moment, in dem es zählt. Auf hellem Grund einfarbig dunkel.</p>
+  </div>
+
+  <div class="row">
+    <div class="row-head"><h2>A mono – Puls-Kreuz einfarbig</h2><code>logo-a-puls-kreuz-mono.svg</code><span class="tag">Fallback</span></div>
+    <div class="swatches">
+      <div class="swatch dark"><span class="label">Dunkler Grund</span><img src="logo-a-puls-kreuz-mono.svg" alt=""><img class="small" src="logo-a-puls-kreuz-mono.svg" alt=""><img class="tiny" src="logo-a-puls-kreuz-mono.svg" alt=""></div>
+      <div class="swatch light"><span class="label">Heller Grund</span><img src="logo-a-puls-kreuz-mono-dark.svg" alt=""><img class="small" src="logo-a-puls-kreuz-mono-dark.svg" alt=""><img class="tiny" src="logo-a-puls-kreuz-mono-dark.svg" alt=""></div>
+    </div>
+    <p class="note">Eine Farbe, ein Motiv: Favicon, Stempel, Prägung. Der Herzschlag bleibt als Aussparung erhalten.</p>
+  </div>
+
+  <div class="row">
+    <div class="row-head"><h2>B – Schild mit Puls</h2><code>logo-b-schild-puls.svg</code><span class="tag">Empfehlung</span></div>
+    <div class="swatches">
+      <div class="swatch dark"><span class="label">Dunkler Grund</span><img src="logo-b-schild-puls.svg" alt=""><img class="small" src="logo-b-schild-puls.svg" alt=""><img class="tiny" src="logo-b-schild-puls.svg" alt=""></div>
+      <div class="swatch light"><span class="label">Heller Grund</span><img src="logo-b-schild-puls.svg" alt=""><img class="small" src="logo-b-schild-puls.svg" alt=""><img class="tiny" src="logo-b-schild-puls.svg" alt=""></div>
+    </div>
+    <p class="note">Schild als Gestaltungselement, kein Wappen. Der Puls ist ausgespart, nicht aufgelegt – funktioniert auf jedem Untergrund ohne Zweitfassung.</p>
+  </div>
+
+  <div class="row">
+    <div class="row-head"><h2>C – Signal</h2><code>logo-c-signal.svg / -lightbg.svg</code><span class="tag">Alternative</span></div>
+    <div class="swatches">
+      <div class="swatch dark"><span class="label">Dunkler Grund</span><img src="logo-c-signal.svg" alt=""><img class="small" src="logo-c-signal.svg" alt=""><img class="tiny" src="logo-c-signal.svg" alt=""></div>
+      <div class="swatch light"><span class="label">Heller Grund</span><img src="logo-c-signal-lightbg.svg" alt=""><img class="small" src="logo-c-signal-lightbg.svg" alt=""><img class="tiny" src="logo-c-signal-lightbg.svg" alt=""></div>
+    </div>
+    <p class="note">Ein Notruf geht hinaus: drei Wellen aus einem Kreuz. Bei 24&nbsp;px werden die Wellen dünn – als Favicon schwächer als A und B.</p>
+  </div>
+
+  <div class="row">
+    <div class="row-head"><h2>D – Balken-Kreuz</h2><code>logo-d-balken-kreuz.svg / -lightbg.svg</code><span class="tag">Alternative</span></div>
+    <div class="swatches">
+      <div class="swatch dark"><span class="label">Dunkler Grund</span><img src="logo-d-balken-kreuz.svg" alt=""><img class="small" src="logo-d-balken-kreuz.svg" alt=""><img class="tiny" src="logo-d-balken-kreuz.svg" alt=""></div>
+      <div class="swatch light"><span class="label">Heller Grund</span><img src="logo-d-balken-kreuz-lightbg.svg" alt=""><img class="small" src="logo-d-balken-kreuz-lightbg.svg" alt=""><img class="tiny" src="logo-d-balken-kreuz-lightbg.svg" alt=""></div>
+    </div>
+    <p class="note">Die ruhigste Variante: zwei Balken, zwei Farben. Am robustesten in jeder Größe, aber am wenigsten eigenständig.</p>
+  </div>
+
+  <p><span class="badge">Hinweis</span> Auswahl trifft der Koordinator. Keine Variante enthält Text.</p>
+</div>
+</body>
+</html>
